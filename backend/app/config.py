@@ -6,6 +6,11 @@ dans le code.
 
 import os
 
+from dotenv import load_dotenv
+
+# Lit le .env du projet s'il existe (en local) ; sans effet s'il est absent (Docker, tests)
+load_dotenv()
+
 API_TITLE = "Chess Agent API"
 API_DESCRIPTION = (
     "API de l'agent IA d'aide à l'apprentissage des ouvertures d'échecs "
@@ -24,3 +29,13 @@ LICHESS_EXPLORER_URL = "https://explorer.lichess.ovh/masters"
 LICHESS_TIMEOUT_S = 5.0
 # Jeton personnel exigé par l'explorateur ; valeur réelle dans .env (jamais dans Git)
 LICHESS_TOKEN = os.getenv("LICHESS_TOKEN", "")
+
+
+# --- Stockfish (moteur d'analyse, installé hors du projet) ------------------
+
+# Chemin du programme ; valeur réelle dans .env (elle diffère entre Windows et Docker)
+STOCKFISH_PATH = os.getenv("STOCKFISH_PATH", "stockfish")
+# Profondeur de calcul : 15 demi-coups (~70 ms au départ) ; à ajuster après mesure
+STOCKFISH_DEPTH = 15
+# Nombre de meilleurs coups renvoyés (option MultiPV de Stockfish)
+STOCKFISH_MULTIPV = 5

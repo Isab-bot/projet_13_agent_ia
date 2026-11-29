@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from app.exceptions import register_exception_handlers
 from app.services.fen_validator import validate_fen
 from app.services.lichess import LichessUnavailableError
+from app.services.stockfish import StockfishUnavailableError
 
 START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 
@@ -28,6 +29,10 @@ def client() -> TestClient:
     @test_app.get("/lichess-down")
     def lichess_down() -> dict:
         raise LichessUnavailableError("Lichess ne répond pas (délai dépassé)")
+
+    @test_app.get("/stockfish-down")
+    def stockfish_down() -> dict:
+        raise StockfishUnavailableError("Stockfish est introuvable")
 
     @test_app.get("/boom")
     def boom() -> dict:
@@ -60,3 +65,10 @@ def test_lichess_unavailable_returns_503(client: TestClient) -> None:
     response = client.get("/lichess-down")
     assert response.status_code == 503
     assert "Lichess" in response.json()["detail"]
+
+
+
+def test_stockfish_unavailable_returns_503(client: TestClient) -> None:
+    response = client.get("/stockfish-down")
+    assert response.status_code == 503
+    assert "Stockfish" in response.json()["detail"]

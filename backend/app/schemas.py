@@ -44,3 +44,25 @@ class TheoreticalMovesResult(BaseModel):
     black_pct: float
     opening: Opening | None  # None si la position n'a pas de nom (ex. départ)
     moves: list[TheoreticalMove]  # liste vide = aucun coup théorique 
+
+    
+
+# --- Stockfish (sous-étape 2.5) --------------------------------------------
+
+
+class EngineMove(BaseModel):
+    """Un coup analysé par Stockfish (évaluation du point de vue des blancs)."""
+
+    uci: str  # ex. "e2e4"
+    san: str  # ex. "e4"
+    score_cp: int | None  # centipawns ; None quand un mat est annoncé
+    mate: int | None  # mat en N coups (positif : les blancs matent) ; None sinon
+    pv: list[str]  # début de la variante principale, en SAN
+
+
+class EngineAnalysis(BaseModel):
+    """Réponse du service Stockfish pour une position."""
+
+    fen: str
+    depth: int
+    moves: list[EngineMove]  # du meilleur au moins bon ; vide si la partie est finie

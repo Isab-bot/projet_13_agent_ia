@@ -17,9 +17,18 @@ from fastapi.responses import JSONResponse
 
 from app.services.fen_validator import InvalidFENError
 from app.services.lichess import LichessUnavailableError
+from app.services.stockfish import StockfishUnavailableError
 
 logger = logging.getLogger(__name__)
 
+async def stockfish_unavailable_handler(
+    request: Request, exc: StockfishUnavailableError
+) -> JSONResponse:
+    """Moteur Stockfish indisponible -> 503."""
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={"detail": str(exc)},
+    )
 
 async def invalid_fen_handler(request: Request, exc: InvalidFENError) -> JSONResponse:
     """FEN envoyée par le client inutilisable -> 422."""
@@ -55,4 +64,5 @@ def register_exception_handlers(app: FastAPI) -> None:
     """Enregistre les handlers sur l'application FastAPI."""
     app.add_exception_handler(InvalidFENError, invalid_fen_handler)
     app.add_exception_handler(LichessUnavailableError, lichess_unavailable_handler)
+    app.add_exception_handler(StockfishUnavailableError, stockfish_unavailable_handler)
     app.add_exception_handler(Exception, generic_exception_handler)
