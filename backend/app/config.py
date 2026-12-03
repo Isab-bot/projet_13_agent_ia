@@ -35,7 +35,8 @@ LICHESS_TOKEN = os.getenv("LICHESS_TOKEN", "")
 
 # Chemin du programme ; valeur réelle dans .env (elle diffère entre Windows et Docker)
 STOCKFISH_PATH = os.getenv("STOCKFISH_PATH", "stockfish")
-# Profondeur de calcul : 15 demi-coups (~70 ms au départ) ; à ajuster après mesure
-STOCKFISH_DEPTH = 15
-# Nombre de meilleurs coups renvoyés (option MultiPV de Stockfish)
-STOCKFISH_MULTIPV = 5
+# Profondeur de calcul : 18 demi-coups (~0,8 s), choisie après mesure (scripts/measure_depth.py) :
+# évaluations plus proches de la profondeur 20 qu'à 15, en restant sous la seconde
+STOCKFISH_DEPTH = 18
+# Nombre de meilleurs coups renvoyés (option MultiPV) : 3
+STOCKFISH_MULTIPV = 3
