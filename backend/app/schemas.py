@@ -66,3 +66,37 @@ class EngineAnalysis(BaseModel):
     fen: str
     depth: int
     moves: list[EngineMove]  # du meilleur au moins bon ; vide si la partie est finie
+
+    
+
+# --- Agrégation (sous-étape 2.8) --------------------------------------------
+
+
+class AggregatedMove(BaseModel):
+    """Une ligne du tableau commun ; champs vides (None) si la source ne fournit rien."""
+
+    uci: str
+    san: str
+    sources: list[str]  # "lichess", "stockfish" ou les deux
+    # Lichess (popularité chez les maîtres)
+    games: int | None
+    white_pct: float | None
+    draws_pct: float | None
+    black_pct: float | None
+    opening: Opening | None
+    # Stockfish (qualité calculée, point de vue des blancs)
+    score_cp: int | None
+    mate: int | None
+    pv: list[str] | None
+    lichess_rank: int | None  # place du coup chez Lichess (1 = le plus joué)
+    stockfish_rank: int | None  # place du coup chez Stockfish (1 = le meilleur calculé)
+
+
+class AggregatedAnalysis(BaseModel):
+    """Réponse du chef d'équipe : un tableau commun aux deux sources."""
+
+    fen: str
+    opening: Opening | None  # ouverture de la position (Lichess)
+    lichess_available: bool
+    stockfish_available: bool
+    moves: list[AggregatedMove]  # les deux sources d'abord, puis Lichess seul, puis Stockfish seul

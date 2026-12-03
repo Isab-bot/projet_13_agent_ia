@@ -40,3 +40,9 @@ STOCKFISH_PATH = os.getenv("STOCKFISH_PATH", "stockfish")
 STOCKFISH_DEPTH = 18
 # Nombre de meilleurs coups renvoyés (option MultiPV) : 3
 STOCKFISH_MULTIPV = 3
+
+
+# --- Agrégation Lichess + Stockfish (sous-étape 2.8) ------------------------
+
+# Nombre de recommandations gardées par source 
+AGGREGATE_TOP_N = 3
