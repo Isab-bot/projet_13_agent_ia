@@ -8,7 +8,13 @@ from fastapi import APIRouter, FastAPI
 
 from app.config import API_DESCRIPTION, API_PREFIX, API_TITLE, API_VERSION
 from app.exceptions import register_exception_handlers
-from app.schemas import EngineAnalysis, HealthResponse, TheoreticalMovesResult
+from app.schemas import (
+    AggregatedAnalysis,
+    EngineAnalysis,
+    HealthResponse,
+    TheoreticalMovesResult,
+)
+from app.services.aggregator import aggregate
 from app.services.fen_validator import validate_fen
 from app.services.lichess import get_theoretical_moves
 from app.services.stockfish import analyse_position
@@ -67,6 +73,19 @@ def evaluate(fen: str) -> EngineAnalysis:
     board = validate_fen(fen)
     return analyse_position(board)
 
+@router.get(
+    "/analyze/{fen:path}",
+    response_model=AggregatedAnalysis,
+    summary="Tableau commun Lichess + Stockfish pour une position",
+    tags=["analyse"],
+)
+def analyze(fen: str) -> AggregatedAnalysis:
+    """Valide la FEN puis demande au chef d'équipe le tableau commun.
+
+    422 si la FEN est invalide, 503 si Lichess et Stockfish sont tous deux indisponibles.
+    """
+    board = validate_fen(fen)
+    return aggregate(board)
 app.include_router(router)
 
 

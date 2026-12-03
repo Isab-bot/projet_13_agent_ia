@@ -15,6 +15,7 @@ import logging
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
+from app.services.aggregator import AnalysisUnavailableError
 from app.services.fen_validator import InvalidFENError
 from app.services.lichess import LichessUnavailableError
 from app.services.stockfish import StockfishUnavailableError
@@ -47,6 +48,14 @@ async def lichess_unavailable_handler(
         content={"detail": str(exc)},
     )
 
+async def analysis_unavailable_handler(
+    request: Request, exc: AnalysisUnavailableError
+) -> JSONResponse:
+    """Lichess et Stockfish tous deux indisponibles -> 503."""
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={"detail": str(exc)},
+    )
 
 async def generic_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """Filet de sécurité : toute exception non prévue -> 500.
@@ -65,4 +74,5 @@ def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(InvalidFENError, invalid_fen_handler)
     app.add_exception_handler(LichessUnavailableError, lichess_unavailable_handler)
     app.add_exception_handler(StockfishUnavailableError, stockfish_unavailable_handler)
+    app.add_exception_handler(AnalysisUnavailableError, analysis_unavailable_handler)
     app.add_exception_handler(Exception, generic_exception_handler)
