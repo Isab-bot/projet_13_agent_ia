@@ -1,6 +1,22 @@
 # syntax=docker/dockerfile:1.7
 
 # ============================================================
+# Stage 0 : stockfish — moteur officiel, même version qu'en local
+# ============================================================
+FROM debian:bookworm-slim AS stockfish
+
+ARG STOCKFISH_TAG=sf_19
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN curl -fsSL -o /tmp/sf.tar.gz \
+    "https://github.com/official-stockfish/Stockfish/releases/download/${STOCKFISH_TAG}/stockfish-linux-x86-64-universal.tar.gz" \
+    && tar -xzf /tmp/sf.tar.gz -C /tmp stockfish/stockfish-linux-x86-64-universal \
+    && install -m 755 /tmp/stockfish/stockfish-linux-x86-64-universal /usr/local/bin/stockfish
+
+# ============================================================
 # Stage 1 : builder — installe les dépendances dans un venv
 # ============================================================
 FROM ghcr.io/astral-sh/uv:python3.13-bookworm-slim AS builder
@@ -24,10 +40,14 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # ============================================================
 FROM python:3.13-slim-bookworm AS runtime
 
+
 # curl uniquement pour le HEALTHCHECK
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
+
+# Stockfish 19 officiel, récupéré depuis l'étage "stockfish"
+COPY --from=stockfish /usr/local/bin/stockfish /usr/local/bin/stockfish
 
 # Utilisateur non-root (sécurité)
 RUN useradd --create-home --uid 1000 --shell /bin/bash appuser
@@ -40,7 +60,8 @@ COPY --chown=appuser:appuser app/ ./app/
 
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1
+    PYTHONDONTWRITEBYTECODE=1 \
+    STOCKFISH_PATH=/usr/local/bin/stockfish
 
 USER appuser
 
