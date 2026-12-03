@@ -8,9 +8,10 @@ from fastapi import APIRouter, FastAPI
 
 from app.config import API_DESCRIPTION, API_PREFIX, API_TITLE, API_VERSION
 from app.exceptions import register_exception_handlers
-from app.schemas import HealthResponse, TheoreticalMovesResult
+from app.schemas import EngineAnalysis, HealthResponse, TheoreticalMovesResult
 from app.services.fen_validator import validate_fen
 from app.services.lichess import get_theoretical_moves
+from app.services.stockfish import analyse_position
 
 # --- Application -----------------------------------------------------------
 
@@ -52,6 +53,19 @@ def moves(fen: str) -> TheoreticalMovesResult:
     board = validate_fen(fen)
     return get_theoretical_moves(board)
 
+@router.get(
+    "/evaluate/{fen:path}",
+    response_model=EngineAnalysis,
+    summary="Meilleurs coups et évaluation d'une position (Stockfish)",
+    tags=["stockfish"],
+)
+def evaluate(fen: str) -> EngineAnalysis:
+    """Valide la FEN puis la fait analyser par Stockfish.
+
+    422 si la FEN est invalide, 503 si Stockfish est indisponible.
+    """
+    board = validate_fen(fen)
+    return analyse_position(board)
 
 app.include_router(router)
 
