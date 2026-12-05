@@ -84,3 +84,12 @@ def test_illegal_move_from_lichess_is_ignored() -> None:
     result = get_theoretical_moves(chess.Board(), client=client)
 
     assert result.moves == []  # e7e5 est illégal au trait des blancs
+
+
+
+def test_rate_limit_429_raises_lichess_unavailable() -> None:
+    # Lichess refuse : trop de requêtes (point de vigilance de la consigne)
+    client = make_client(lambda request: httpx.Response(429))
+
+    with pytest.raises(LichessUnavailableError, match="429"):
+        get_theoretical_moves(chess.Board(), client=client)
