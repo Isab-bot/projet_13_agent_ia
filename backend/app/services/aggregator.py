@@ -4,7 +4,7 @@ Interroger systématiquement les deux
 services, garder les 3 meilleures recommandations de chacun, les fusionner,
 les dédoublonner et laisser vides les champs qu'une source ne fournit pas.
 
-Ordre des lignes (choix d'Isabelle, pour un apprenant) :
+Ordre des lignes ( pour un apprenant) :
 1. coups proposés par les deux sources (ordre Stockfish),
 2. Lichess seul (ordre Lichess), 3. Stockfish seul (ordre Stockfish).
 Le rang de chaque coup chez chaque source est conservé (lichess_rank, stockfish_rank).

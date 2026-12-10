@@ -25,7 +25,7 @@ API_PREFIX = "/api/v1"
 # --- Lichess (explorateur d'ouvertures, base des parties de maîtres) -------
 
 LICHESS_EXPLORER_URL = "https://explorer.lichess.ovh/masters"
-# Un utilisateur attend la réponse : on abandonne vite (P12 : 30 s en tâche de fond)
+# Un utilisateur attend la réponse : on abandonne vite 
 LICHESS_TIMEOUT_S = 5.0
 # Jeton personnel exigé par l'explorateur ; valeur réelle dans .env (jamais dans Git)
 LICHESS_TOKEN = os.getenv("LICHESS_TOKEN", "")
