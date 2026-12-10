@@ -42,3 +42,4 @@ commit_msg.txt
 
 # === Fichiers de travail ===
 commit_msg.txt
+backend/data/*.jsonl
