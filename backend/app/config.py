@@ -64,3 +64,12 @@ MILVUS_COLLECTION = "wikichess_openings"
 # Modèle d'embedding local, multilingue  ; dimension par défaut
 EMBEDDING_MODEL = "Qwen/Qwen3-Embedding-0.6B"
 EMBEDDING_DIM = 1024
+
+# Format du modèle : float32, 4 fois plus rapide que bfloat16 sur CPU, même vecteur
+# (similarité 0.9998, mesuré avec scripts/measure_embedding.py)
+EMBEDDING_DTYPE = "float32"
+
+
+# Recherche vectorielle : nombre de fiches renvoyées, délai max de connexion à Milvus
+VECTOR_SEARCH_TOP_K = 3
+MILVUS_TIMEOUT_S = 5

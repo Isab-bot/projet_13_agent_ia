@@ -22,6 +22,7 @@ from app.config import (
     MILVUS_COLLECTION,
     MILVUS_URI,
 )
+from app.services.vector_search import get_embedding_model
 
 # Les 5 champs relevés à la main sur WikiChess (sous-étape 3.2)
 REQUIRED_FIELDS = ("name", "opening", "eco", "moves", "source_url")
@@ -94,14 +95,12 @@ def build_rows(entries: list[dict], model) -> list[dict]:
 
 
 def main() -> None:
-    # Import ici : le chargement de PyTorch est long, inutile pour les tests
-    from sentence_transformers import SentenceTransformer
-
     entries = load_corpus(CORPUS_PATH)
     print(f"Corpus : {len(entries)} fiches lues dans {CORPUS_PATH}")
 
+    # Même modèle et même format (float32) que le service de recherche
     print(f"Modèle : {EMBEDDING_MODEL} (premier lancement = téléchargement)")
-    model = SentenceTransformer(EMBEDDING_MODEL)
+    model = get_embedding_model()
     rows = build_rows(entries, model)
 
     client = MilvusClient(uri=MILVUS_URI)

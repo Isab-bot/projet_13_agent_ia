@@ -100,3 +100,24 @@ class AggregatedAnalysis(BaseModel):
     lichess_available: bool
     stockfish_available: bool
     moves: list[AggregatedMove]  # les deux sources d'abord, puis Lichess seul, puis Stockfish seul
+
+    
+
+# --- Recherche vectorielle WikiChess (sous-étape 3.7) -------------------------
+
+
+class OpeningDocument(BaseModel):
+    """Une fiche d'ouverture retrouvée dans Milvus."""
+
+    name: str  # ex. "Partie italienne (Italian Game)"
+    eco: str  # ex. "C50"
+    moves: str  # ex. "1.e4 e5 2.Nf3 Nc6 3.Bc4"
+    source_url: str  # page WikiChess (FICGS) d'où vient la fiche
+    score: float  # similarité cosinus avec la question (1 = même direction)
+
+
+class VectorSearchResult(BaseModel):
+    """Réponse du service de recherche vectorielle pour une question."""
+
+    query: str
+    results: list[OpeningDocument]  # du plus proche au moins proche
