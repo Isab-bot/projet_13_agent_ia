@@ -5,6 +5,7 @@ dans le code.
 """
 
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -46,3 +47,20 @@ STOCKFISH_MULTIPV = 3
 
 # Nombre de recommandations gardées par source 
 AGGREGATE_TOP_N = 3
+
+
+
+# --- RAG : corpus WikiChess, embeddings, Milvus (étape 3) --------------------
+
+# Dossier backend/ (deux niveaux au-dessus de ce fichier : app/config.py)
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+# Corpus relevé à la main  ; exclu du dépôt par le .gitignore
+CORPUS_PATH = BACKEND_DIR / "data" / "wikichess_openings.jsonl"
+
+# Adresse du bibliothécaire : localhost sur Windows (.env), standalone dans Docker
+MILVUS_URI = os.getenv("MILVUS_URI", "http://localhost:19530")
+MILVUS_COLLECTION = "wikichess_openings"
+
+# Modèle d'embedding local, multilingue  ; dimension par défaut
+EMBEDDING_MODEL = "Qwen/Qwen3-Embedding-0.6B"
+EMBEDDING_DIM = 1024
