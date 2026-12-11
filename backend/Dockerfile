@@ -52,6 +52,12 @@ COPY --from=stockfish /usr/local/bin/stockfish /usr/local/bin/stockfish
 # Utilisateur non-root (sécurité)
 RUN useradd --create-home --uid 1000 --shell /bin/bash appuser
 
+
+# Cache Hugging Face (modèle Qwen3) : créé au nom d'appuser pour qu'il puisse y écrire,
+# puis monté sur le volume nommé hf_cache (docker-compose.yml)
+RUN mkdir -p /home/appuser/.cache/huggingface \
+    && chown -R appuser:appuser /home/appuser/.cache
+
 WORKDIR /app
 
 # Venv depuis le builder, code depuis le contexte de build

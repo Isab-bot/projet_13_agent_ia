@@ -21,6 +21,14 @@ services:
     restart: unless-stopped       # redémarre si plantage, pas si arrêt manuel
     ports:
       - "${API_PORT:-8000}:8000"  # hôte (.env, 8000 par défaut) : conteneur
+    environment:
+      # Dans le réseau Docker, Milvus se joint par son nom de service
+      MILVUS_URI: http://standalone:19530
+    depends_on:
+      - standalone                  # démarre Milvus quand on démarre l'API
+    volumes:
+      # Modèle Qwen3 conservé entre les reconstructions (sinon ~1,2 Go retéléchargé)
+      - hf_cache:/home/appuser/.cache/huggingface  
 
   # --- Milvus : préparation du dossier de données (tourne une fois, puis s'arrête) ---
   milvus-volume-init:
@@ -117,6 +125,7 @@ volumes:
   milvus_data:
   etcd_data:
   minio_data:
+  hf_cache:
 
 # Adapté : pas de réseau nommé « milvus » : tous les services partagent
 # le réseau par défaut du projet, l'API joindra Milvus par « standalone:19530 »

@@ -10,6 +10,7 @@ dependencies = [
     "pymilvus>=3.0,<3.1",
     "python-dotenv>=1.2.4",
     "sentence-transformers>=6.3.0",
+    "torch>=2.15.0",
 ]
 
 [dependency-groups]
@@ -17,3 +18,13 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
+
+# PyTorch en version CPU (sans bibliothèques NVIDIA) sur toutes les plateformes :
+# la version GPU de Linux gonflait l'image Docker à ~10 Go sans GPU pour s'en servir
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true    # ce dépôt ne sert qu'à torch ; le reste vient de PyPI
