@@ -4,20 +4,31 @@ Crée l'application et expose les routes.
 Étape 1 : seulement la route de santé (healthcheck).
 """
 
-from fastapi import APIRouter, FastAPI
+from typing import Annotated
 
-from app.config import API_DESCRIPTION, API_PREFIX, API_TITLE, API_VERSION
+from fastapi import APIRouter, FastAPI, Query
+
+from app.config import (
+    API_DESCRIPTION,
+    API_PREFIX,
+    API_TITLE,
+    API_VERSION,
+    VECTOR_SEARCH_MAX_K,
+    VECTOR_SEARCH_TOP_K,
+)
 from app.exceptions import register_exception_handlers
 from app.schemas import (
     AggregatedAnalysis,
     EngineAnalysis,
     HealthResponse,
     TheoreticalMovesResult,
+    VectorSearchResult,
 )
 from app.services.aggregator import aggregate
 from app.services.fen_validator import validate_fen
 from app.services.lichess import get_theoretical_moves
 from app.services.stockfish import analyse_position
+from app.services.vector_search import search_openings
 
 # --- Application -----------------------------------------------------------
 
@@ -86,6 +97,33 @@ def analyze(fen: str) -> AggregatedAnalysis:
     """
     board = validate_fen(fen)
     return aggregate(board)
+
+@router.get(
+    "/vector-search",
+    response_model=VectorSearchResult,
+    summary="Fiches d'ouvertures WikiChess les plus proches d'une question (Milvus)",
+    tags=["rag"],
+)
+def vector_search(
+    query: Annotated[
+        str,
+        Query(
+            min_length=2,
+            max_length=200,
+            description="Question en texte libre, ex. « Partie italienne »",
+        ),
+    ],
+    top_k: Annotated[
+        int,
+        Query(ge=1, le=VECTOR_SEARCH_MAX_K, description="Nombre de fiches renvoyées"),
+    ] = VECTOR_SEARCH_TOP_K,
+) -> VectorSearchResult:
+    """Recherche vectorielle dans le corpus WikiChess.
+
+    422 si la question est vide ou trop longue, ou top_k hors de 1 à 8 ;
+    503 si Milvus est indisponible.
+    """
+    return search_openings(query, top_k=top_k)
 app.include_router(router)
 
 

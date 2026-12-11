@@ -73,3 +73,6 @@ EMBEDDING_DTYPE = "float32"
 # Recherche vectorielle : nombre de fiches renvoyées, délai max de connexion à Milvus
 VECTOR_SEARCH_TOP_K = 3
 MILVUS_TIMEOUT_S = 5
+
+# Maximum demandable par le client : le corpus compte 8 fiches
+VECTOR_SEARCH_MAX_K = 8
