@@ -31,7 +31,7 @@ projet_13_agent_ia/
 ├── backend/                    # API FastAPI (projet uv, Python 3.13)
 │   ├── app/
 │   │   ├── main.py             # routes (guichets)
-│   │   ├── config.py           # réglages (Lichess, Stockfish, agrégation, RAG)
+│   │   ├── config.py           # réglages (Lichess, Stockfish, agrégation, RAG, YouTube)
 │   │   ├── schemas.py          # formats de réponse (Pydantic)
 │   │   ├── exceptions.py       # erreurs métier -> codes HTTP
 │   │   └── services/           # logique métier, une brique par fichier
@@ -39,15 +39,18 @@ projet_13_agent_ia/
 │   │       ├── lichess.py
 │   │       ├── stockfish.py
 │   │       ├── aggregator.py   # tableau commun Lichess + Stockfish
-│   │       └── vector_search.py # recherche vectorielle WikiChess (Qwen3 + Milvus)
+│   │       ├── vector_search.py # recherche vectorielle WikiChess (Qwen3 + Milvus)
+│   │       └── youtube.py      # vidéos explicatives (YouTube Data API v3)
 │   ├── data/
 │   │   └── wikichess_openings.jsonl  # corpus RAG (non versionné, voir plus bas)
 │   ├── scripts/
 │   │   ├── measure_depth.py        # mesure du réglage de profondeur Stockfish
 │   │   ├── build_index.py          # import du corpus dans Milvus
 │   │   ├── measure_embedding.py    # mesure bfloat16 / float32 du modèle
-│   │   └── evaluate_relevance.py   # test de pertinence de la recherche
-│   ├── tests/                  # tests unitaires, sans réseau, moteur, Milvus ni modèle
+│   │   ├── evaluate_relevance.py   # test de pertinence de la recherche
+│   │   ├── observe_youtube.py      # 1 appel réel : forme d'une réponse YouTube
+│   │   └── measure_youtube_relevance.py # bruit des résultats YouTube sur 8 ouvertures
+│   ├── tests/                  # tests unitaires, sans réseau, moteur, Milvus, modèle ni YouTube
 │   └── Dockerfile              # image de l'API, avec Stockfish 19 et PyTorch CPU
 ├── frontend/                   # Interface Angular (étape 5)
 ├── docker-compose.yml          # API + Milvus (standalone, etcd, minio)
@@ -66,6 +69,10 @@ projet_13_agent_ia/
   décompressé hors du projet (dans Docker, l'image l'installe elle-même)
 - Un compte [Lichess](https://lichess.org) et un [jeton personnel](https://lichess.org/account/oauth/token/create)
   (aucune permission à cocher), demandé par l'explorateur d'ouvertures
+- Une clé **YouTube Data API v3** : console [Google Cloud](https://console.cloud.google.com),
+  créer un projet, activer « YouTube Data API v3 », puis *Identifiants → Créer des
+  identifiants → Clé API*. Conseillé : restreindre la clé à « YouTube Data API v3 »
+  (restriction d'API) ; pas de restriction d'application (la clé sert en local et dans Docker)
 
 ### Installation
 
@@ -86,10 +93,14 @@ cp .env.example .env
 | `LICHESS_TOKEN` | Jeton personnel Lichess (jamais versionné) | vide |
 | `STOCKFISH_PATH` | Chemin du programme Stockfish **en local** (ex. `C:/Users/<vous>/Tools/stockfish/stockfish-windows-x86-64-universal.exe`) | `stockfish` |
 | `MILVUS_URI` | Adresse de Milvus (facultatif en local) | `http://localhost:19530` |
+| `YOUTUBE_API_KEY` | Clé YouTube Data API v3 (jamais versionnée) | vide |
 
 Dans Docker, `STOCKFISH_PATH` est fixé par le `Dockerfile` (`/usr/local/bin/stockfish`) et
 `MILVUS_URI` par `docker-compose.yml` (`http://standalone:19530`, nom du service Milvus dans
-le réseau Docker) : le `.env` n'entre pas dans l'image.
+le réseau Docker) : le `.env` n'entre pas dans l'image. `YOUTUBE_API_KEY` est transmise au
+seul conteneur `api` par `docker-compose.yml` (`YOUTUBE_API_KEY: ${YOUTUBE_API_KEY}`) : Docker
+Compose lit la valeur dans le `.env` de la racine au lancement ; elle n'est jamais écrite dans
+un fichier versionné.
 
 ### Environnement de développement (backend)
 
@@ -145,6 +156,8 @@ Préfixe commun : `/api/v1`. La FEN se place directement dans l'URL (Swagger enc
 | `GET /evaluate/{fen}` | Analyse Stockfish (profondeur 18) | 3 meilleurs coups, évaluation en centipawns ou mat, variante |
 | `GET /analyze/{fen}` | Tableau commun Lichess + Stockfish | Une ligne par coup, rangs dans chaque source, cases vides si une source ne propose pas le coup |
 | `GET /vector-search?query=...&top_k=3` | Recherche vectorielle dans le corpus WikiChess (Milvus) | Les `top_k` fiches les plus proches (1 à 8, 3 par défaut) : nom, ECO, coups, URL source, score de similarité cosinus |
+| `GET /videos/{opening}` | Vidéos YouTube pour une ouverture (nom anglais, comme le renvoie Lichess, ex. `Sicilian Defense`) | 3 vidéos : sur l'ouverture d'abord (`kind: "opening"`), complétées si besoin par des vidéos générales (`kind: "general"`) ; titre, chaîne, lien, lien de lecture intégrée |
+| `GET /videos` | Vidéos générales, quand aucune ouverture n'est identifiée | 3 vidéos `general` sur les principes d'ouverture |
 
 Documentation interactive : http://localhost:8000/docs
 
@@ -152,9 +165,9 @@ Documentation interactive : http://localhost:8000/docs
 
 | Code | Cas |
 |---|---|
-| `200` | Réponse normale. Pour `/analyze`, aussi quand **une seule** source est indisponible (tableau partiel, `lichess_available` ou `stockfish_available` à `false`) |
-| `422` | FEN invalide (mal écrite ou position impossible) ; pour `/vector-search`, question de moins de 2 ou plus de 200 caractères, ou `top_k` hors de 1 à 8 |
-| `503` | Service externe indisponible : Lichess (`/moves`), Stockfish (`/evaluate`), les deux (`/analyze`), ou Milvus (`/vector-search`). Inclut le cas où Lichess limite nos requêtes (il répond `429` à l'API) : le client reçoit `503`, car ce n'est pas lui qui a dépassé une limite |
+| `200` | Réponse normale. Pour `/analyze`, aussi quand **une seule** source est indisponible (tableau partiel, `lichess_available` ou `stockfish_available` à `false`). Pour `/videos/{opening}`, aussi quand les vidéos ciblées sont trouvées mais que le complément général échoue (moins de 3 vidéos) |
+| `422` | FEN invalide (mal écrite ou position impossible) ; pour `/vector-search`, question de moins de 2 ou plus de 200 caractères, ou `top_k` hors de 1 à 8 ; pour `/videos/{opening}`, nom de moins de 2 ou plus de 100 caractères (refusé avant tout appel à YouTube) |
+| `503` | Service externe indisponible : Lichess (`/moves`), Stockfish (`/evaluate`), les deux (`/analyze`), Milvus (`/vector-search`) ou YouTube (`/videos`, `/videos/{opening}` : clé absente, quota dépassé, clé refusée, réseau). Inclut le cas où Lichess limite nos requêtes (il répond `429` à l'API) : le client reçoit `503`, car ce n'est pas lui qui a dépassé une limite |
 | `500` | Erreur imprévue (le détail reste dans les logs du serveur) |
 
 ### Réglages (`backend/app/config.py`)
@@ -168,6 +181,13 @@ Documentation interactive : http://localhost:8000/docs
 | `EMBEDDING_DTYPE` | float32 | Mesuré avec `scripts/measure_embedding.py` : 0,09 s par question contre 0,34 s en bfloat16 sur CPU, vecteurs identiques à 0,9998 |
 | `VECTOR_SEARCH_TOP_K` / `VECTOR_SEARCH_MAX_K` | 3 / 8 | 3 fiches par défaut ; 8 au maximum (taille du corpus) |
 | `MILVUS_TIMEOUT_S` | 5 s | Comme Lichess : un utilisateur attend la réponse |
+| `YOUTUBE_KEYWORDS` | `chess opening tutorial` | Ajoutés au nom de l'ouverture (mots-clés de la consigne) |
+| `YOUTUBE_LANGUAGE` | `en` | Les noms d'ouverture de Lichess sont en anglais ; contenu d'échecs plus abondant |
+| `YOUTUBE_MAX_VIDEOS` | 3 | Toujours 3 vidéos affichées (mentorat) |
+| `YOUTUBE_SEARCH_POOL` | 5 | Résultats demandés pour en garder 3 de chaînes différentes ; 5 ont suffi pour les 8 ouvertures du corpus (`scripts/measure_youtube_relevance.py`), même coût en quota |
+| `YOUTUBE_GENERAL_QUERY` | `chess opening principles for beginners` | Vidéos générales (aucune ouverture identifiée, ou complément) |
+| `YOUTUBE_GENERAL_POOL` / `YOUTUBE_GENERAL_CACHE_S` | 10 / 24 h | Une recherche générale de 10 vidéos gardée en mémoire 24 h ; 3 tirées au hasard à chaque demande |
+| `YOUTUBE_TIMEOUT_S` | 5 s | Comme Lichess : un utilisateur attend la réponse |
 
 ## 📚 Base documentaire (RAG)
 
@@ -239,6 +259,47 @@ Le modèle compare le sens des mots, pas les positions d'échecs : il trouve une
 par son **nom**. Pour l'agent, il est donc prévu d'interroger le RAG avec le nom
 d'ouverture fourni par Lichess plutôt qu'avec les coups.
 
+## 🎬 Vidéos YouTube
+
+### Fonctionnement
+
+1. **Recherche ciblée** (1 recherche) : `"{nom de l'ouverture} chess opening tutorial"`, vidéos
+   intégrables (`videoEmbeddable`) en anglais (`relevanceLanguage`), dans l'ordre de
+   pertinence de YouTube.
+2. **Une vidéo par chaîne** : la première rencontrée, pour proposer 3 explications
+   différentes plutôt que deux versions du même cours.
+3. **Toujours 3 vidéos** : s'il en manque, complément par des vidéos générales tirées au
+   hasard dans une réserve, sans répéter une vidéo ni une chaîne déjà présentes. Chaque
+   vidéo porte `kind` (`opening` ou `general`) : l'interface et l'agent savent ainsi lesquelles
+   portent sur l'ouverture.
+4. **Réserve générale** : 1 recherche de 10 vidéos, gardée en mémoire 24 h.
+
+Pour chaque vidéo : `video_id`, `title` (caractères HTML décodés, ex. `&#39;` → `'`),
+`channel`, `url` (lien à ouvrir) et `embed_url` (lecteur à intégrer dans une page).
+
+### Choix issus de l'observation et de la mesure
+
+- `scripts/observe_youtube.py` (1 recherche) : la recherche (`search.list`, partie `snippet`)
+  ne renvoie ni vues ni durée ; les vues demanderaient un second appel (`videos.list`). Elles
+  ne sont pas utilisées : la popularité ne mesure pas la pertinence pédagogique.
+- `scripts/measure_youtube_relevance.py` (8 recherches, les 8 ouvertures du corpus) :
+  0 vidéo hors sujet sur 24 retenues, 3 douteuses (titre ambigu), 0 vidéo très courte ;
+  même chaîne deux fois dans les 3 premières pour 2 ouvertures sur 8 → règle « une vidéo
+  par chaîne ». Aucun filtre sur la durée ni sur les titres : aucun problème observé.
+
+### Quota
+
+L'API YouTube Data v3 limite les recherches (environ 100 par jour par défaut, remise à zéro
+à minuit heure du Pacifique). Une demande d'ouverture coûte 1 recherche ; la réserve
+générale 1 par jour. Les tests n'appellent jamais YouTube (faux client). Les deux scripts
+ci-dessus consomment du quota : à lancer ponctuellement.
+
+```bash
+cd backend
+uv run python -m scripts.observe_youtube             # 1 recherche
+uv run python -m scripts.measure_youtube_relevance   # 8 recherches
+```
+
 ## ⚠️ Limites connues
 
 - Le jeton Lichess est lu depuis `.env` en local, mais n'est pas encore transmis au conteneur
@@ -250,6 +311,17 @@ d'ouverture fourni par Lichess plutôt qu'avec les coups.
 - **RAG, reconstruction complète** : adaptée à un petit corpus. Pour un corpus volumineux,
   il faudrait un identifiant stable (tiré de `source_url`) et une mise à jour (*upsert*)
   plutôt que de tout réencoder.
+- **YouTube, langue** : vidéos en anglais uniquement (noms d'ouverture de Lichess en
+  anglais) ; peu adapté à un débutant non anglophone.
+- **YouTube, pertinence** : la recherche se fait par mots-clés, pas par sens (ex. une vidéo
+  « Anti-Sicilian », qui enseigne le point de vue opposé, a été observée une fois). Les
+  vidéos générales ne portent pas sur la position étudiée : elles sont signalées par
+  `kind: "general"`.
+- **YouTube, réserve générale** : gardée en mémoire de l'API, donc vidée à chaque
+  redémarrage (1 recherche de plus) ; un cache MongoDB pourrait la remplacer.
+- **YouTube, lecture intégrée** : `embed_url` ouvert seul dans un onglet donne l'erreur 153
+  (YouTube vérifie la page qui intègre le lecteur) ; il est destiné à une `<iframe>` dans
+  l'interface (étape 5), avec `referrerpolicy="strict-origin-when-cross-origin"`.
 - **Image Docker** : PyTorch est installé en version CPU (dépôt `pytorch-cpu` déclaré dans
   `backend/pyproject.toml`). La version GPU distribuée par défaut sous Linux portait
   l'image à 9,9 Go sans carte graphique pour s'en servir ; elle fait 2,5 Go en version CPU.
@@ -261,7 +333,7 @@ d'ouverture fourni par Lichess plutôt qu'avec les coups.
 | 1 | Environnement de travail | ✅ Terminée |
 | 2 | Briques Lichess et Stockfish + agrégation (3 routes, 36 tests) | ✅ Terminée |
 | 3 | RAG Milvus : corpus WikiChess, import, route `/vector-search`, 49 tests, pertinence mesurée | ✅ Terminée |
-| 4 | API YouTube | ⏳ |
+| 4 | API YouTube : routes `/videos/{opening}` et `/videos`, toujours 3 vidéos, 72 tests | ✅ Terminée |
 | 5 | Interface Angular | ⏳ |
 | 6 | Packaging | ⏳ |
 | 7 | Étude de faisabilité analyse vidéo | ⏳ |
