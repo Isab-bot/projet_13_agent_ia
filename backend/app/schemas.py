@@ -1,5 +1,7 @@
 """Schémas Pydantic : forme des données échangées par l'API."""
 
+from typing import Literal
+
 from pydantic import BaseModel
 
 
@@ -121,3 +123,24 @@ class VectorSearchResult(BaseModel):
 
     query: str
     results: list[OpeningDocument]  # du plus proche au moins proche
+
+# --- Vidéos YouTube (étape 4) --------------------------------------------------
+
+
+class Video(BaseModel):
+    """Une vidéo explicative retrouvée sur YouTube."""
+
+    video_id: str  # identifiant YouTube, ex. "2miolLK8DiI"
+    title: str  # titre décodé (&#39; -> ')
+    channel: str  # nom de la chaîne
+    url: str  # lien à afficher (exigé par la consigne)
+    embed_url: str  # lecture intégrée dans l'interface (bonus de la consigne)
+    kind: Literal["opening", "general"]  # sur l'ouverture demandée, ou recommandation générale
+
+
+class VideoSearchResult(BaseModel):
+    """Réponse du service YouTube : 3 vidéos, ciblées d'abord, puis générales."""
+
+    opening: str | None  # nom de l'ouverture, ex. "Sicilian Defense" ; None = vidéos générales
+    query: str  # requête ciblée envoyée à YouTube (ou requête générale si pas d'ouverture)
+    videos: list[Video]  # 3 vidéos (moins seulement si YouTube n'en fournit pas assez)

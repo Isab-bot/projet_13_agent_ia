@@ -76,3 +76,27 @@ MILVUS_TIMEOUT_S = 5
 
 # Maximum demandable par le client : le corpus compte 8 fiches
 VECTOR_SEARCH_MAX_K = 8
+
+# --- YouTube (vidéos explicatives, étape 4) ---------------------------------
+
+# Clé YouTube Data API v3 ; valeur réelle dans .env (jamais dans Git)
+YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY", "")
+# Mots-clés ajoutés au nom de l'ouverture (consigne : "chess opening", "tutorial")
+YOUTUBE_KEYWORDS = "chess opening tutorial"
+# Langue des résultats : les noms d'ouverture de Lichess sont en anglais (décision 4.2)
+YOUTUBE_LANGUAGE = "en"
+# Vidéos renvoyées : 3 au maximum (bilan de mentorat du 07/12)
+YOUTUBE_MAX_VIDEOS = 3
+# Résultats demandés à YouTube pour en garder 3 de chaînes différentes : 5 ont suffi
+# pour les 8 ouvertures du corpus (scripts/measure_youtube_relevance.py) ; même coût
+YOUTUBE_SEARCH_POOL = 5
+# Un utilisateur attend la réponse : on abandonne vite (comme Lichess)
+YOUTUBE_TIMEOUT_S = 5.0
+
+# Vidéos générales (bilan de mentorat du 15/12 : toujours 3 vidéos affichées)
+# Requête quand aucune ouverture n'est identifiée, ou pour compléter jusqu'à 3
+YOUTUBE_GENERAL_QUERY = "chess opening principles for beginners"
+# Réserve de vidéos générales : 10 résultats pour le prix d'une recherche, 3 tirées au hasard
+YOUTUBE_GENERAL_POOL = 10
+# Réserve gardée en mémoire 24 h : environ 1 recherche générale par jour (quota)
+YOUTUBE_GENERAL_CACHE_S = 24 * 60 * 60
