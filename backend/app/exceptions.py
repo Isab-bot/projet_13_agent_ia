@@ -20,6 +20,7 @@ from app.services.fen_validator import InvalidFENError
 from app.services.lichess import LichessUnavailableError
 from app.services.stockfish import StockfishUnavailableError
 from app.services.vector_search import VectorSearchUnavailableError
+from app.services.youtube import YouTubeUnavailableError
 
 logger = logging.getLogger(__name__)
 
@@ -67,6 +68,15 @@ async def vector_search_unavailable_handler(
         content={"detail": str(exc)},
     )
 
+async def youtube_unavailable_handler(
+    request: Request, exc: YouTubeUnavailableError
+) -> JSONResponse:
+    """YouTube indisponible (clé absente, quota dépassé, réseau) -> 503."""
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={"detail": str(exc)},
+    )
+
 async def generic_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """Filet de sécurité : toute exception non prévue -> 500.
 
@@ -88,4 +98,5 @@ def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(
         VectorSearchUnavailableError, vector_search_unavailable_handler
     )
+    app.add_exception_handler(YouTubeUnavailableError, youtube_unavailable_handler)
     app.add_exception_handler(Exception, generic_exception_handler)

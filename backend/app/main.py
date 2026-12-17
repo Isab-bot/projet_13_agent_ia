@@ -6,7 +6,7 @@ Crée l'application et expose les routes.
 
 from typing import Annotated
 
-from fastapi import APIRouter, FastAPI, Query
+from fastapi import APIRouter, FastAPI, Path, Query
 
 from app.config import (
     API_DESCRIPTION,
@@ -23,12 +23,14 @@ from app.schemas import (
     HealthResponse,
     TheoreticalMovesResult,
     VectorSearchResult,
+    VideoSearchResult,
 )
 from app.services.aggregator import aggregate
 from app.services.fen_validator import validate_fen
 from app.services.lichess import get_theoretical_moves
 from app.services.stockfish import analyse_position
 from app.services.vector_search import search_openings
+from app.services.youtube import general_videos, search_videos
 
 # --- Application -----------------------------------------------------------
 
@@ -124,6 +126,46 @@ def vector_search(
     503 si Milvus est indisponible.
     """
     return search_openings(query, top_k=top_k)
+
+
+@router.get(
+    "/videos",
+    response_model=VideoSearchResult,
+    summary="3 vidéos YouTube générales sur les ouvertures (aucune ouverture identifiée)",
+    tags=["youtube"],
+)
+def videos_general() -> VideoSearchResult:
+    """Vidéos générales, tirées au hasard dans une réserve renouvelée chaque jour.
+
+    503 si YouTube est indisponible et que la réserve du jour est vide.
+    """
+    return general_videos()
+
+
+@router.get(
+    "/videos/{opening}",
+    response_model=VideoSearchResult,
+    summary="3 vidéos YouTube : sur l'ouverture d'abord, complétées par des générales",
+    tags=["youtube"],
+)
+def videos(
+    opening: Annotated[
+        str,
+        Path(
+            min_length=2,
+            max_length=100,
+            description="Nom de l'ouverture en anglais, ex. « Sicilian Defense »",
+        ),
+    ],
+) -> VideoSearchResult:
+    """Recherche de vidéos explicatives sur YouTube.
+
+    Moins de 3 vidéos sur l'ouverture : complétées par des vidéos générales (kind="general").
+    422 si le nom est trop court ou trop long ; 503 si YouTube est indisponible.
+    """
+    return search_videos(opening)
+
+
 app.include_router(router)
 
 
