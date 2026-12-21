@@ -180,8 +180,8 @@ def videos(
 def run_agent(fen: str) -> AgentResponse:
     """Fait circuler la position dans le graphe LangGraph (4 nœuds, un seul LLM à la fin).
 
-    422 si la FEN est invalide ; 503 si Lichess et Stockfish, Milvus ou YouTube
-    sont indisponibles (exceptions des services, traduites par les handlers existants).
+    422 si la FEN est invalide. Un service en panne ne bloque pas la réponse (repli) :
+    200 partiel, avec la liste des services manquants dans `unavailable`.
     """
     state = agent.invoke({"fen": fen})
     return AgentResponse(
@@ -191,8 +191,8 @@ def run_agent(fen: str) -> AgentResponse:
         documents=state.get("documents", []),  # absent sur le chemin « non »
         videos=state["videos"],
         answer=state["answer"],
+        unavailable=state.get("unavailable", []),
     )
-
 
 app.include_router(router)
 

@@ -159,4 +159,5 @@ class AgentResponse(BaseModel):
     moves: list[AggregatedMove]  # tableau commun Lichess + Stockfish
     documents: list[OpeningDocument]  # vide si aucune ouverture (RAG non sollicité)
     videos: list[Video]  # toujours 3 vidéos, ciblées ou générales
-    answer: str  # réponse pédagogique rédigée par le LLM (Ollama)
+    answer: str | None  # réponse rédigée par le LLM (Ollama) ; None si le LLM est indisponible
+    unavailable: list[str]  # services en panne : "lichess", "stockfish", "rag", "youtube", "llm"

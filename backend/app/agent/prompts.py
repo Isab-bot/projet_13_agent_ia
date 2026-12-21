@@ -17,6 +17,8 @@ Règles strictes :
   et aucune évaluation qui n'y figurent pas.
 - N'ajoute aucune explication stratégique : les données n'en contiennent pas.
 - Si une partie n'a pas de données, dis-le en une phrase.
+- Si un service est indisponible, dis simplement que l'information est momentanément
+  indisponible : n'invente pas ce qu'il aurait fourni.
 - 250 mots au maximum."""
 
 
@@ -60,5 +62,10 @@ def build_user_message(state: AgentState) -> str:
         f"- [{video.kind}] {video.title} ({video.channel}) : {video.url}"
         for video in state["videos"]
     ] or ["- aucune vidéo"]
+
+    unavailable = state.get("unavailable", [])
+    lines.append(
+        "Services indisponibles : " + (", ".join(unavailable) if unavailable else "aucun")
+    )
 
     return "\n".join(lines)

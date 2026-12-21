@@ -1,6 +1,7 @@
 """État de l'agent : le dossier commun que les nœuds lisent et complètent."""
 
-from typing import NotRequired, TypedDict
+import operator
+from typing import Annotated, NotRequired, TypedDict
 
 from app.schemas import AggregatedMove, Opening, OpeningDocument, Video
 
@@ -13,4 +14,7 @@ class AgentState(TypedDict):
     moves: NotRequired[list[AggregatedMove]]  # écrit par Analyser (Lichess + Stockfish)
     documents: NotRequired[list[OpeningDocument]]  # écrit par Documents ; absent si pas d'ouverture
     videos: NotRequired[list[Video]]  # écrit par Vidéos
-    answer: NotRequired[str]  # écrit par Rédiger (sous-étape 5.3)
+    answer: NotRequired[str | None]  # écrit par Rédiger ; None si le LLM est indisponible
+    # Services en panne (repli, sous-étape 5.5) : chaque nœud AJOUTE à la liste,
+    # grâce au réducteur operator.add, au lieu de remplacer ce qu'un autre nœud a écrit
+    unavailable: Annotated[list[str], operator.add]
