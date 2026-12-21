@@ -73,6 +73,9 @@ projet_13_agent_ia/
   créer un projet, activer « YouTube Data API v3 », puis *Identifiants → Créer des
   identifiants → Clé API*. Conseillé : restreindre la clé à « YouTube Data API v3 »
   (restriction d'API) ; pas de restriction d'application (la clé sert en local et dans Docker)
+- [Ollama](https://ollama.com/download) installé sur la machine (hors Docker, pour utiliser
+  la carte graphique), puis le modèle : `ollama pull llama3.1:8b` (4,9 Go). Vérification :
+  `curl.exe http://localhost:11434` répond `Ollama is running`
 
 ### Installation
 
@@ -158,6 +161,7 @@ Préfixe commun : `/api/v1`. La FEN se place directement dans l'URL (Swagger enc
 | `GET /vector-search?query=...&top_k=3` | Recherche vectorielle dans le corpus WikiChess (Milvus) | Les `top_k` fiches les plus proches (1 à 8, 3 par défaut) : nom, ECO, coups, URL source, score de similarité cosinus |
 | `GET /videos/{opening}` | Vidéos YouTube pour une ouverture (nom anglais, comme le renvoie Lichess, ex. `Sicilian Defense`) | 3 vidéos : sur l'ouverture d'abord (`kind: "opening"`), complétées si besoin par des vidéos générales (`kind: "general"`) ; titre, chaîne, lien, lien de lecture intégrée |
 | `GET /videos` | Vidéos générales, quand aucune ouverture n'est identifiée | 3 vidéos `general` sur les principes d'ouverture |
+| `GET /agent/{fen}` | **Agent complet** (LangGraph) : analyse, documents, vidéos et réponse rédigée par le LLM | Données structurées (`opening`, `moves`, `documents`, `videos`) + texte `answer` + `unavailable` (services en panne) |
 
 Documentation interactive : http://localhost:8000/docs
 
@@ -165,7 +169,7 @@ Documentation interactive : http://localhost:8000/docs
 
 | Code | Cas |
 |---|---|
-| `200` | Réponse normale. Pour `/analyze`, aussi quand **une seule** source est indisponible (tableau partiel, `lichess_available` ou `stockfish_available` à `false`). Pour `/videos/{opening}`, aussi quand les vidéos ciblées sont trouvées mais que le complément général échoue (moins de 3 vidéos) |
+| `200` | Réponse normale. Pour `/analyze`, aussi quand **une seule** source est indisponible (tableau partiel, `lichess_available` ou `stockfish_available` à `false`). Pour `/videos/{opening}`, aussi quand les vidéos ciblées sont trouvées mais que le complément général échoue (moins de 3 vidéos). Pour `/agent`, aussi quand un ou plusieurs services sont en panne (réponse partielle, services listés dans `unavailable`, `answer: null` si le LLM est indisponible) |
 | `422` | FEN invalide (mal écrite ou position impossible) ; pour `/vector-search`, question de moins de 2 ou plus de 200 caractères, ou `top_k` hors de 1 à 8 ; pour `/videos/{opening}`, nom de moins de 2 ou plus de 100 caractères (refusé avant tout appel à YouTube) |
 | `503` | Service externe indisponible : Lichess (`/moves`), Stockfish (`/evaluate`), les deux (`/analyze`), Milvus (`/vector-search`) ou YouTube (`/videos`, `/videos/{opening}` : clé absente, quota dépassé, clé refusée, réseau). Inclut le cas où Lichess limite nos requêtes (il répond `429` à l'API) : le client reçoit `503`, car ce n'est pas lui qui a dépassé une limite |
 | `500` | Erreur imprévue (le détail reste dans les logs du serveur) |
@@ -300,7 +304,56 @@ uv run python -m scripts.observe_youtube             # 1 recherche
 uv run python -m scripts.measure_youtube_relevance   # 8 recherches
 ```
 
+## 🤖 Agent LangGraph
+
+L'agent orchestre les services existants dans un graphe (dossier `backend/app/agent/`) :
+
+| Fichier | Rôle |
+|---|---|
+| `state.py` | `AgentState` : l'état commun (`fen`, `opening`, `moves`, `documents`, `videos`, `answer`, `unavailable`) |
+| `nodes.py` | 4 nœuds : chacun lit l'état, appelle un service, écrit son résultat |
+| `graph.py` | Assemblage des nœuds et des transitions |
+| `prompts.py` | Prompt du LLM : règles fixes (message *system*) et données de l'analyse (message *user*) |
+
+```
+FEN → Analyser (Lichess + Stockfish) → ouverture identifiée ?
+        oui → Documents (Milvus) → Vidéos (YouTube ciblées) → Rédiger (LLM) → réponse
+        non ───────────────────→ Vidéos (YouTube générales) → Rédiger (LLM) → réponse
+```
+
+### Choix
+
+| Choix | Raison |
+|---|---|
+| Un seul LLM, en fin de graphe (bilan de mentorat du 15/12) | Il voit toutes les données à la fois (réponse cohérente) ; un seul appel (temps) |
+| RAG seulement si une ouverture est identifiée | Éviter des documents hors sujet |
+| LLM local : Ollama, `llama3.1:8b`, température 0 | Données sur la machine, carte graphique (8 Go de VRAM) ; choisi pour l'ancrage ; température 0 pour des réponses fidèles et reproductibles. Changer de modèle = `OLLAMA_MODEL` dans `config.py` (repli prévu : `mistral`) |
+| Bibliothèque `langchain-ollama` | Même interface que `ChatMistralAI` : comparaison avec Mistral facile |
+| Les nœuds appellent les fonctions des services, pas les routes | Pas d'aller-retour HTTP ; les exceptions des services servent directement au repli |
+| Repli dans chaque nœud | Un service en panne ne bloque pas la réponse (même principe que `/analyze`) : valeur vide + nom du service dans `unavailable` (réducteur `operator.add`). Une FEN invalide n'a pas de repli (422) |
+
+Dans Docker, Ollama tourne sur la machine hôte : le conteneur `api` le joint par
+`OLLAMA_BASE_URL: http://host.docker.internal:11434` (`docker-compose.yml`). Sans Ollama,
+l'agent répond quand même, avec `answer: null` et `unavailable: ["llm"]`.
+
+Observation (consomme jusqu'à 3 recherches YouTube) :
+
+```bash
+cd backend
+uv run python -m scripts.observe_agent   # 2 positions, réponse du LLM et temps
+```
+
 ## ⚠️ Limites connues
+
+- **Agent, ancrage** : sur une position avec ouverture, `llama3.1:8b` ajoute des
+  explications malgré la consigne et se trompe sur les pièces (ex. `Bc5` présenté comme
+  un coup de cavalier) ; il a aussi annoncé des coups « pour les Blancs » alors que les noirs
+  jouent (le trait n'est pas encore donné en clair dans les données). Correctifs prévus dans
+  `prompts.py`, puis comparaison avec `mistral`.
+- **Agent, corpus RAG** : les fiches ne contiennent aucun texte explicatif (nom, famille,
+  ECO, coups, lien) : le LLM ne peut pas expliquer les idées stratégiques. 3 fiches sont
+  toujours transmises, même hors sujet (mélange possible).
+- **Agent, temps** : environ 13 s, jusqu'à 50 s au premier appel (chargement des modèles).
 
 - Le jeton Lichess est lu depuis `.env` en local, mais n'est pas encore transmis au conteneur
   Docker. L'explorateur `/masters` répond actuellement sans jeton ; à transmettre via
@@ -334,6 +387,7 @@ uv run python -m scripts.measure_youtube_relevance   # 8 recherches
 | 2 | Briques Lichess et Stockfish + agrégation (3 routes, 36 tests) | ✅ Terminée |
 | 3 | RAG Milvus : corpus WikiChess, import, route `/vector-search`, 49 tests, pertinence mesurée | ✅ Terminée |
 | 4 | API YouTube : routes `/videos/{opening}` et `/videos`, toujours 3 vidéos, 72 tests | ✅ Terminée |
-| 5 | Interface Angular | ⏳ |
-| 6 | Packaging | ⏳ |
-| 7 | Étude de faisabilité analyse vidéo | ⏳ |
+| 5 | Agent LangGraph : graphe à 4 nœuds, LLM local (Ollama), route `/agent`, repli par service, 85 tests | ✅ Fonctionnel (ancrage à améliorer) |
+| 6 | Interface Angular | ⏳ |
+| 7 | Packaging | ⏳ |
+| 8 | Étude de faisabilité analyse vidéo | ⏳ |
