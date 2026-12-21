@@ -144,3 +144,19 @@ class VideoSearchResult(BaseModel):
     opening: str | None  # nom de l'ouverture, ex. "Sicilian Defense" ; None = vidéos générales
     query: str  # requête ciblée envoyée à YouTube (ou requête générale si pas d'ouverture)
     videos: list[Video]  # 3 vidéos (moins seulement si YouTube n'en fournit pas assez)
+
+# --- Agent LangGraph (étape 5) --------------------------------------------------
+
+
+class AgentResponse(BaseModel):
+    """Réponse de l'agent : le texte rédigé par le LLM + les données structurées.
+
+    Les données servent à l'affichage indépendant dans Angular (bilan de mentorat du 15/12).
+    """
+
+    fen: str
+    opening: Opening | None  # None = aucune ouverture identifiée
+    moves: list[AggregatedMove]  # tableau commun Lichess + Stockfish
+    documents: list[OpeningDocument]  # vide si aucune ouverture (RAG non sollicité)
+    videos: list[Video]  # toujours 3 vidéos, ciblées ou générales
+    answer: str  # réponse pédagogique rédigée par le LLM (Ollama)

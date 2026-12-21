@@ -8,6 +8,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, FastAPI, Path, Query
 
+from app.agent.graph import build_graph
 from app.config import (
     API_DESCRIPTION,
     API_PREFIX,
@@ -18,6 +19,7 @@ from app.config import (
 )
 from app.exceptions import register_exception_handlers
 from app.schemas import (
+    AgentResponse,
     AggregatedAnalysis,
     EngineAnalysis,
     HealthResponse,
@@ -42,6 +44,9 @@ app = FastAPI(
 
 # Exceptions métier -> réponses HTTP (voir app/exceptions.py)
 register_exception_handlers(app)
+
+# Agent LangGraph : graphe construit une seule fois, au démarrage de l'API
+agent = build_graph()
 
 # --- Routes versionnées (/api/v1/...) --------------------------------------
 
@@ -164,6 +169,29 @@ def videos(
     422 si le nom est trop court ou trop long ; 503 si YouTube est indisponible.
     """
     return search_videos(opening)
+
+
+@router.get(
+    "/agent/{fen:path}",
+    response_model=AgentResponse,
+    summary="Agent complet : analyse, documents, vidéos et réponse rédigée par le LLM",
+    tags=["agent"],
+)
+def run_agent(fen: str) -> AgentResponse:
+    """Fait circuler la position dans le graphe LangGraph (4 nœuds, un seul LLM à la fin).
+
+    422 si la FEN est invalide ; 503 si Lichess et Stockfish, Milvus ou YouTube
+    sont indisponibles (exceptions des services, traduites par les handlers existants).
+    """
+    state = agent.invoke({"fen": fen})
+    return AgentResponse(
+        fen=state["fen"],
+        opening=state["opening"],
+        moves=state["moves"],
+        documents=state.get("documents", []),  # absent sur le chemin « non »
+        videos=state["videos"],
+        answer=state["answer"],
+    )
 
 
 app.include_router(router)
