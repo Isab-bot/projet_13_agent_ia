@@ -1,23 +1,25 @@
-"""Observation : faire tourner le graphe (sans LLM) sur deux positions réelles.
+"""Observation : faire tourner l'agent complet (avec le LLM) sur deux positions réelles.
 
-But : voir l'état produit sur les deux chemins du graphe AVANT d'ajouter le LLM (sous-étape 5.2).
+But : lire la réponse rédigée et mesurer le temps, sur les deux chemins du graphe (5.2, 5.3).
 Lancement (depuis backend/) : uv run python -m scripts.observe_agent
-Prérequis : Milvus démarré (docker compose up -d standalone), Stockfish et .env comme d'habitude.
+Prérequis : Milvus démarré (docker compose up -d standalone), Ollama lancé, Stockfish et .env.
 Coût : jusqu'à 3 recherches YouTube (1 ciblée + réserve générale, si elle est vide).
 """
+
+import time
 
 from app.agent.graph import build_graph
 
 POSITIONS = {
     # Après 1.e4 e5 2.Nf3 Nc6 3.Bc4 : Lichess doit reconnaître une ouverture -> chemin « oui »
-        "avec ouverture": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+    "avec ouverture": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
     # Position de départ : Lichess ne lui donne pas de nom -> chemin « non »
     "sans ouverture": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
 }
 
 
 def show(state: dict) -> None:
-    """Affiche les champs de l'état final, un par un."""
+    """Affiche les champs de l'état final, puis la réponse rédigée par le LLM."""
     print(f"Champs présents : {sorted(state)}")
     print(f"opening   : {state['opening']}")
     print(f"moves     : {[move.san for move in state['moves']]}")
@@ -28,13 +30,19 @@ def show(state: dict) -> None:
     print("videos    :")
     for video in state["videos"]:
         print(f"  [{video.kind}] {video.title} ({video.channel})")
+    print("\n--- Réponse du LLM ---")
+    print(state["answer"])
 
 
 def main() -> None:
     agent = build_graph()
     for label, fen in POSITIONS.items():
         print(f"\n=== Position {label} ===")
-        show(agent.invoke({"fen": fen}))
+        start = time.perf_counter()
+        state = agent.invoke({"fen": fen})
+        elapsed = time.perf_counter() - start
+        show(state)
+        print(f"\nTemps total de l'agent : {elapsed:.1f} s")
 
 
 if __name__ == "__main__":
