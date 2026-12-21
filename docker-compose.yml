@@ -5,6 +5,7 @@
 #   standalone (le bibliothécaire) <- l'API ne parle qu'à lui (port 19530)
 #   etcd (le fichier des fiches : métadonnées)
 #   minio (la réserve : vecteurs et données)
+# Étape 5 : le LLM (Ollama) tourne sur Windows, hors Docker (carte graphique)
 # Source : fichier officiel milvus-standalone-docker-compose.yaml (v3.0.7),
 # adapté pour ce projet (voir les commentaires « Adapté »)
 # MongoDB et Angular seront ajoutés aux étapes concernées
@@ -26,6 +27,8 @@ services:
       MILVUS_URI: http://standalone:19530
       # Clé YouTube lue dans .env au lancement (jamais écrite ici)
       YOUTUBE_API_KEY: ${YOUTUBE_API_KEY}
+      # Ollama tourne sur Windows : host.docker.internal = le PC vu depuis le conteneur
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
     depends_on:
       - standalone                  # démarre Milvus quand on démarre l'API
     volumes:
