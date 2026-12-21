@@ -100,3 +100,11 @@ YOUTUBE_GENERAL_QUERY = "chess opening principles for beginners"
 YOUTUBE_GENERAL_POOL = 10
 # Réserve gardée en mémoire 24 h : environ 1 recherche générale par jour (quota)
 YOUTUBE_GENERAL_CACHE_S = 24 * 60 * 60
+
+
+# --- LLM : rédaction de la réponse finale (étape 5) -------------------------
+
+# Modèle servi par Ollama, choisi pour l'ancrage (décision 5.1) ; repli possible : "mistral"
+OLLAMA_MODEL = "llama3.1:8b"
+# Adresse du serveur d'inférence Ollama : localhost sur Windows (comme MILVUS_URI)
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
