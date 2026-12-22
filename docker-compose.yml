@@ -6,9 +6,10 @@
 #   etcd (le fichier des fiches : métadonnées)
 #   minio (la réserve : vecteurs et données)
 # Étape 5 : le LLM (Ollama) tourne sur Windows, hors Docker (carte graphique)
+# Étape 6 : MongoDB (cache des réponses de l'agent)
 # Source : fichier officiel milvus-standalone-docker-compose.yaml (v3.0.7),
 # adapté pour ce projet (voir les commentaires « Adapté »)
-# MongoDB et Angular seront ajoutés aux étapes concernées
+# Angular sera ajouté à l'étape concernée
 # ============================================================
 
 x-milvus-image: &milvus-image milvusdb/milvus:v3.0.7
@@ -124,6 +125,22 @@ services:
       minio:
         condition: service_started
 
+  # --- MongoDB : cache des réponses de l'agent (étape 6) ---
+  mongodb:
+    image: mongo:9.0.9              # version fixée, pour la reproductibilité
+    container_name: p13-mongodb
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27017:27017"     # accessible seulement depuis ce PC (pas de mot de passe)
+    volumes:
+      - mongodb_data:/data/db       # données conservées si le conteneur est supprimé
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 30s
+      start_period: 30s
+      timeout: 10s
+      retries: 3
+
 # Adapté : volumes nommés plutôt que des dossiers ./volumes dans le projet :
 # les données restent dans Docker, rien à exclure de Git
 volumes:
@@ -131,6 +148,7 @@ volumes:
   etcd_data:
   minio_data:
   hf_cache:
+  mongodb_data:
 
 # Adapté : pas de réseau nommé « milvus » : tous les services partagent
 # le réseau par défaut du projet, l'API joindra Milvus par « standalone:19530 »
