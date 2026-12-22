@@ -108,3 +108,19 @@ YOUTUBE_GENERAL_CACHE_S = 24 * 60 * 60
 OLLAMA_MODEL = "llama3.1:8b"
 # Adresse du serveur d'inférence Ollama : localhost sur Windows (comme MILVUS_URI)
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+
+
+# --- MongoDB : cache des réponses de l'agent (étape 6) ----------------------
+
+# Adresse de MongoDB : localhost sur Windows, mongodb (nom de service) dans Docker
+MONGODB_URI = os.getenv("MONGODB_URI", "mongodb://localhost:27017")
+# Un utilisateur attend la réponse : si MongoDB ne répond pas, on abandonne vite
+# (sans ce réglage, la bibliothèque attend 30 s)
+MONGODB_TIMEOUT_MS = 2000
+# Base et collection du cache : un document par position
+MONGODB_DATABASE = "chess_agent"
+MONGODB_COLLECTION = "agent_responses"
+# Durée de vie d'une réponse en cache (TTL) : 7 jours (décision du 22/12).
+# Pour la changer : supprimer d'abord la collection, car MongoDB refuse de créer
+# le même index avec une autre durée
+CACHE_TTL_S = 7 * 24 * 60 * 60
