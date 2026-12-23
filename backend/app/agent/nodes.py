@@ -14,12 +14,40 @@ from ollama import ResponseError
 from app.agent.prompts import SYSTEM_PROMPT, build_user_message
 from app.agent.state import AgentState
 from app.config import OLLAMA_BASE_URL, OLLAMA_MODEL
+from app.schemas import AggregatedMove, Opening, OpeningDocument
 from app.services.aggregator import AnalysisUnavailableError, aggregate
+from app.services.cache import CacheUnavailableError, cache_key, read_cache, write_cache
 from app.services.fen_validator import validate_fen
 from app.services.vector_search import VectorSearchUnavailableError, search_openings
 from app.services.youtube import YouTubeUnavailableError, general_videos, search_videos
 
 logger = logging.getLogger(__name__)
+
+
+def read_cache_node(state: AgentState) -> dict:
+    """Lit `fen` -> appelle read_cache() -> écrit `cache`, et la réponse si elle est trouvée.
+
+    FEN invalide : pas de repli, l'erreur remonte (422, faute du client).
+    MongoDB en panne : on continue sans cache (décision du 22/12).
+    """
+    key = cache_key(validate_fen(state["fen"]))
+    try:
+        saved = read_cache(key)
+    except CacheUnavailableError as error:
+        logger.warning("Agent sans cache : %s", error)
+        return {"cache": "down"}
+    if saved is None:
+        return {"cache": "miss"}
+
+    # MongoDB renvoie du JSON : on recrée les objets que les autres nœuds attendent
+    opening = saved["opening"]
+    return {
+        "cache": "hit",
+        "opening": None if opening is None else Opening.model_validate(opening),
+        "moves": [AggregatedMove.model_validate(move) for move in saved["moves"]],
+        "documents": [OpeningDocument.model_validate(doc) for doc in saved["documents"]],
+        "answer": saved["answer"],
+    }
 
 
 def analyze_node(state: AgentState) -> dict:
@@ -94,3 +122,28 @@ def write_node(state: AgentState) -> dict:
         logger.warning("Agent sans rédaction : %s", error)
         return {"answer": None, "unavailable": ["llm"]}
     return {"answer": response.content}
+
+
+def write_cache_node(state: AgentState) -> dict:
+    """Lit `cache` et `unavailable` -> appelle write_cache() si la réponse est complète.
+
+    Les vidéos ne sont pas enregistrées : elles sont renouvelées à chaque demande.
+    """
+    if state["cache"] == "down":  # MongoDB déjà en panne à la lecture : inutile de réessayer
+        return {}
+    if state["unavailable"]:  # réponse partielle : la garder 7 jours figerait la panne
+        logger.info("Réponse partielle non mise en cache : %s", state["unavailable"])
+        return {}
+
+    opening = state["opening"]
+    response = {
+        "opening": None if opening is None else opening.model_dump(mode="json"),
+        "moves": [move.model_dump(mode="json") for move in state["moves"]],
+        "documents": [doc.model_dump(mode="json") for doc in state.get("documents", [])],
+        "answer": state["answer"],
+    }
+    try:
+        write_cache(cache_key(validate_fen(state["fen"])), response)
+    except CacheUnavailableError as error:
+        logger.warning("Réponse non mise en cache : %s", error)
+    return {}

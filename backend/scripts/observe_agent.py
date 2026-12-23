@@ -1,9 +1,10 @@
 """Observation : faire tourner l'agent complet (avec le LLM) sur deux positions réelles.
 
-But : lire la réponse rédigée et mesurer le temps, sur les deux chemins du graphe (5.2, 5.3).
+But : lire la réponse rédigée et comparer le temps d'un cache miss et d'un cache hit (étape 6).
+Chaque position est demandée deux fois de suite.
 Lancement (depuis backend/) : uv run python -m scripts.observe_agent
-Prérequis : Milvus démarré (docker compose up -d standalone), Ollama lancé, Stockfish et .env.
-Coût : jusqu'à 3 recherches YouTube (1 ciblée + réserve générale, si elle est vide).
+Prérequis : Milvus et MongoDB démarrés (docker compose up -d standalone mongodb), Ollama lancé, Stockfish et .env.
+Coût : environ 3 recherches YouTube (2 ciblées + réserve générale, si elle est vide).
 """
 
 import time
@@ -20,7 +21,8 @@ POSITIONS = {
 
 def show(state: dict) -> None:
     """Affiche les champs de l'état final, puis la réponse rédigée par le LLM."""
-    print(f"Champs présents : {sorted(state)}")
+    print(f"cache     : {state['cache']}")
+    print(f"unavailable : {state['unavailable']}")
     print(f"opening   : {state['opening']}")
     print(f"moves     : {[move.san for move in state['moves']]}")
     if "documents" in state:
@@ -37,12 +39,13 @@ def show(state: dict) -> None:
 def main() -> None:
     agent = build_graph()
     for label, fen in POSITIONS.items():
-        print(f"\n=== Position {label} ===")
-        start = time.perf_counter()
-        state = agent.invoke({"fen": fen})
-        elapsed = time.perf_counter() - start
-        show(state)
-        print(f"\nTemps total de l'agent : {elapsed:.1f} s")
+        for request in ("1re demande", "2e demande"):
+            print(f"\n=== Position {label}, {request} ===")
+            start = time.perf_counter()
+            state = agent.invoke({"fen": fen})
+            elapsed = time.perf_counter() - start
+            show(state)
+            print(f"\nTemps total de l'agent : {elapsed:.1f} s")
 
 
 if __name__ == "__main__":

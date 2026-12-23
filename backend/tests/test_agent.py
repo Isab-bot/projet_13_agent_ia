@@ -87,6 +87,9 @@ def llm(monkeypatch) -> FakeLLM:
         lambda: VideoSearchResult(opening=None, query="g", videos=[video("general")]),
     )
     monkeypatch.setattr(nodes, "get_llm", lambda: fake)
+    # Faux cache, toujours vide : les tests ne doivent jamais écrire dans le vrai MongoDB
+    monkeypatch.setattr(nodes, "read_cache", lambda key: None)
+    monkeypatch.setattr(nodes, "write_cache", lambda key, response: None)
     return fake
 
 
@@ -137,7 +140,8 @@ def test_youtube_down_gives_answer_without_videos(llm, monkeypatch) -> None:
     assert state["videos"] == []
     assert state["unavailable"] == ["youtube"]
     assert state["answer"] == "Réponse rédigée"
-    assert "Services indisponibles : youtube" in llm.messages[1][1]
+    # Les vidéos sont cherchées après la rédaction : le LLM ne connaît pas cette panne
+    assert "Services indisponibles : aucun" in llm.messages[1][1]
 
 
 def test_milvus_down_gives_answer_without_documents(llm, monkeypatch) -> None:
