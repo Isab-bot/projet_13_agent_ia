@@ -26,12 +26,15 @@ services:
     environment:
       # Dans le réseau Docker, Milvus se joint par son nom de service
       MILVUS_URI: http://standalone:19530
+      # Même règle pour MongoDB (cache) : son nom de service, pas localhost
+      MONGODB_URI: mongodb://mongodb:27017
       # Clé YouTube lue dans .env au lancement (jamais écrite ici)
       YOUTUBE_API_KEY: ${YOUTUBE_API_KEY}
       # Ollama tourne sur Windows : host.docker.internal = le PC vu depuis le conteneur
       OLLAMA_BASE_URL: http://host.docker.internal:11434
     depends_on:
       - standalone                  # démarre Milvus quand on démarre l'API
+      - mongodb                     # démarre aussi MongoDB (s'il est en panne, l'API continue)
     volumes:
       # Modèle Qwen3 conservé entre les reconstructions (sinon ~1,2 Go retéléchargé)
       - hf_cache:/home/appuser/.cache/huggingface  
