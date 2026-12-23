@@ -20,7 +20,7 @@ et l'analyse de positions (formation OpenClassrooms AI Engineer).
 | LangGraph | Orchestration des outils de l'agent |
 | Lichess / Stockfish | Théorie d'ouverture (popularité) / analyse du moteur (qualité) |
 | Milvus | Base vectorielle du RAG |
-| MongoDB | Cache ou historique des analyses (rôle à préciser) |
+| MongoDB | Cache des réponses de l'agent (7 jours) |
 | Angular | Interface utilisateur (échiquier + recommandations) |
 | Docker Compose | Orchestration des services |
 
@@ -31,16 +31,18 @@ projet_13_agent_ia/
 ├── backend/                    # API FastAPI (projet uv, Python 3.13)
 │   ├── app/
 │   │   ├── main.py             # routes (guichets)
-│   │   ├── config.py           # réglages (Lichess, Stockfish, agrégation, RAG, YouTube)
+│   │   ├── config.py           # réglages (Lichess, Stockfish, agrégation, RAG, YouTube, LLM, cache)
 │   │   ├── schemas.py          # formats de réponse (Pydantic)
 │   │   ├── exceptions.py       # erreurs métier -> codes HTTP
+│   │   ├── agent/              # agent LangGraph (état, nœuds, graphe, prompt)
 │   │   └── services/           # logique métier, une brique par fichier
 │   │       ├── fen_validator.py
 │   │       ├── lichess.py
 │   │       ├── stockfish.py
 │   │       ├── aggregator.py   # tableau commun Lichess + Stockfish
 │   │       ├── vector_search.py # recherche vectorielle WikiChess (Qwen3 + Milvus)
-│   │       └── youtube.py      # vidéos explicatives (YouTube Data API v3)
+│   │       ├── youtube.py      # vidéos explicatives (YouTube Data API v3)
+│   │       └── cache.py        # cache des réponses de l'agent (MongoDB)
 │   ├── data/
 │   │   └── wikichess_openings.jsonl  # corpus RAG (non versionné, voir plus bas)
 │   ├── scripts/
@@ -49,11 +51,13 @@ projet_13_agent_ia/
 │   │   ├── measure_embedding.py    # mesure bfloat16 / float32 du modèle
 │   │   ├── evaluate_relevance.py   # test de pertinence de la recherche
 │   │   ├── observe_youtube.py      # 1 appel réel : forme d'une réponse YouTube
-│   │   └── measure_youtube_relevance.py # bruit des résultats YouTube sur 8 ouvertures
-│   ├── tests/                  # tests unitaires, sans réseau, moteur, Milvus, modèle ni YouTube
+│   │   ├── measure_youtube_relevance.py # bruit des résultats YouTube sur 8 ouvertures
+│   │   ├── observe_agent.py        # agent complet : temps d'un cache miss et d'un cache hit
+│   │   └── observe_cache.py        # lecture et écriture du cache, sans LLM
+│   ├── tests/                  # tests unitaires, sans réseau, moteur, Milvus, MongoDB, modèle ni YouTube
 │   └── Dockerfile              # image de l'API, avec Stockfish 19 et PyTorch CPU
-├── frontend/                   # Interface Angular (étape 5)
-├── docker-compose.yml          # API + Milvus (standalone, etcd, minio)
+├── frontend/                   # Interface Angular (étape 7)
+├── docker-compose.yml          # API + Milvus (standalone, etcd, minio) + MongoDB
 ├── .env.example                # Modèle des variables d'environnement
 └── README.md
 ```
@@ -96,11 +100,12 @@ cp .env.example .env
 | `LICHESS_TOKEN` | Jeton personnel Lichess (jamais versionné) | vide |
 | `STOCKFISH_PATH` | Chemin du programme Stockfish **en local** (ex. `C:/Users/<vous>/Tools/stockfish/stockfish-windows-x86-64-universal.exe`) | `stockfish` |
 | `MILVUS_URI` | Adresse de Milvus (facultatif en local) | `http://localhost:19530` |
+| `MONGODB_URI` | Adresse de MongoDB (facultatif en local) | `mongodb://localhost:27017` |
 | `YOUTUBE_API_KEY` | Clé YouTube Data API v3 (jamais versionnée) | vide |
 
 Dans Docker, `STOCKFISH_PATH` est fixé par le `Dockerfile` (`/usr/local/bin/stockfish`) et
 `MILVUS_URI` par `docker-compose.yml` (`http://standalone:19530`, nom du service Milvus dans
-le réseau Docker) : le `.env` n'entre pas dans l'image. `YOUTUBE_API_KEY` est transmise au
+le réseau Docker), comme `MONGODB_URI` (`mongodb://mongodb:27017`) : le `.env` n'entre pas dans l'image. `YOUTUBE_API_KEY` est transmise au
 seul conteneur `api` par `docker-compose.yml` (`YOUTUBE_API_KEY: ${YOUTUBE_API_KEY}`) : Docker
 Compose lit la valeur dans le `.env` de la racine au lancement ; elle n'est jamais écrite dans
 un fichier versionné.
@@ -128,8 +133,9 @@ docker compose up -d --build
 docker compose ps        # attendre le statut (healthy) ; Milvus met environ 90 s
 ```
 
-Pour développer l'API en local (sur le port 8000) avec Milvus dans Docker, démarrer Milvus
-seul : `docker compose up -d standalone` (démarre aussi `etcd` et `minio`, pas `api`).
+Pour développer l'API en local (sur le port 8000) avec les bases dans Docker, démarrer Milvus
+et MongoDB seuls : `docker compose up -d standalone mongodb` (démarre aussi `etcd` et `minio`,
+pas `api`).
 
 La première recherche après la création du conteneur `api` télécharge le modèle Qwen3
 (~1,2 Go) dans le volume `hf_cache` ; les suivantes le réutilisent, même après une
@@ -146,7 +152,7 @@ docker compose down      # arrête et supprime les conteneurs ; les volumes sont
 ```
 
 `docker compose down -v` supprime aussi les volumes : la collection Milvus (à réimporter
-avec `build_index`) et le modèle Qwen3 (à retélécharger).
+avec `build_index`), le modèle Qwen3 (à retélécharger) et le cache MongoDB.
 
 ## 🔌 Routes de l'API
 
@@ -192,6 +198,8 @@ Documentation interactive : http://localhost:8000/docs
 | `YOUTUBE_GENERAL_QUERY` | `chess opening principles for beginners` | Vidéos générales (aucune ouverture identifiée, ou complément) |
 | `YOUTUBE_GENERAL_POOL` / `YOUTUBE_GENERAL_CACHE_S` | 10 / 24 h | Une recherche générale de 10 vidéos gardée en mémoire 24 h ; 3 tirées au hasard à chaque demande |
 | `YOUTUBE_TIMEOUT_S` | 5 s | Comme Lichess : un utilisateur attend la réponse |
+| `CACHE_TTL_S` | 7 jours | Le prompt et le corpus vont évoluer : une durée plus longue garderait des réponses obsolètes |
+| `MONGODB_TIMEOUT_MS` | 2 s | Si MongoDB est en panne, l'agent continue sans cache après 2 s (30 s par défaut dans PyMongo) |
 
 ## 📚 Base documentaire (RAG)
 
@@ -310,22 +318,26 @@ L'agent orchestre les services existants dans un graphe (dossier `backend/app/ag
 
 | Fichier | Rôle |
 |---|---|
-| `state.py` | `AgentState` : l'état commun (`fen`, `opening`, `moves`, `documents`, `videos`, `answer`, `unavailable`) |
-| `nodes.py` | 4 nœuds : chacun lit l'état, appelle un service, écrit son résultat |
+| `state.py` | `AgentState` : l'état commun (`fen`, `opening`, `moves`, `documents`, `videos`, `answer`, `unavailable`, `cache`) |
+| `nodes.py` | 6 nœuds : chacun lit l'état, appelle un service, écrit son résultat |
 | `graph.py` | Assemblage des nœuds et des transitions |
 | `prompts.py` | Prompt du LLM : règles fixes (message *system*) et données de l'analyse (message *user*) |
 
 ```
-FEN → Analyser (Lichess + Stockfish) → ouverture identifiée ?
-        oui → Documents (Milvus) → Vidéos (YouTube ciblées) → Rédiger (LLM) → réponse
-        non ───────────────────→ Vidéos (YouTube générales) → Rédiger (LLM) → réponse
+FEN → Lire le cache (MongoDB) → réponse déjà connue ?
+        oui (hit)  → Vidéos (YouTube) → réponse
+        non (miss) → Analyser (Lichess + Stockfish)
+                   → Documents (Milvus), seulement si une ouverture est identifiée
+                   → Rédiger (LLM)
+                   → Écrire le cache (MongoDB), seulement si la réponse est complète
+                   → Vidéos (YouTube) → réponse
 ```
 
 ### Choix
 
 | Choix | Raison |
 |---|---|
-| Un seul LLM, en fin de graphe (bilan de mentorat du 15/12) | Il voit toutes les données à la fois (réponse cohérente) ; un seul appel (temps) |
+| Un seul appel au LLM, après toutes les données (bilan de mentorat du 15/12) | Il voit toutes les données à la fois (réponse cohérente) ; un seul appel (temps) |
 | RAG seulement si une ouverture est identifiée | Éviter des documents hors sujet |
 | LLM local : Ollama, `llama3.1:8b`, température 0 | Données sur la machine, carte graphique (8 Go de VRAM) ; choisi pour l'ancrage ; température 0 pour des réponses fidèles et reproductibles. Changer de modèle = `OLLAMA_MODEL` dans `config.py` (repli prévu : `mistral`) |
 | Bibliothèque `langchain-ollama` | Même interface que `ChatMistralAI` : comparaison avec Mistral facile |
@@ -336,11 +348,44 @@ Dans Docker, Ollama tourne sur la machine hôte : le conteneur `api` le joint pa
 `OLLAMA_BASE_URL: http://host.docker.internal:11434` (`docker-compose.yml`). Sans Ollama,
 l'agent répond quand même, avec `answer: null` et `unavailable: ["llm"]`.
 
-Observation (consomme jusqu'à 3 recherches YouTube) :
+Observation (consomme environ 3 recherches YouTube) :
 
 ```bash
 cd backend
-uv run python -m scripts.observe_agent   # 2 positions, réponse du LLM et temps
+uv run python -m scripts.observe_agent   # 2 positions, demandées 2 fois : miss puis hit
+```
+
+## 🗄️ Cache MongoDB
+
+Une position déjà analysée est renvoyée sans rappeler Lichess, Stockfish, Milvus ni le LLM.
+
+| Mesures du 23/12/2026 | Cache miss | Cache hit |
+|---|---|---|
+| Italian Game, API sur Windows (modèles déjà chargés) | environ 13 s | 0,5 s |
+| Position de départ, API sur Windows (vidéos de la réserve en mémoire) | 9,6 s | moins de 0,1 s |
+| Défense sicilienne, API dans Docker | 24,6 s | 0,9 s |
+
+### Choix
+
+| Choix | Raison |
+|---|---|
+| Cache de la réponse de l'agent, **sans les vidéos** | Le LLM n'est plus appelé pour une position connue ; les vidéos restent renouvelées. Le LLM ne présente donc plus les vidéos dans son texte |
+| Clé = FEN sans ses deux compteurs (`board.epd()`) | La même position donne la même clé, quel que soit l'ordre des coups |
+| Seulement les réponses complètes | Une panne de quelques minutes ne doit pas figer une réponse partielle pendant 7 jours. Une panne de YouTube n'empêche pas l'écriture |
+| Index TTL de 7 jours sur `created_at` | MongoDB supprime lui-même les réponses anciennes |
+| MongoDB en panne : l'agent continue sans cache | MongoDB n'est pas indispensable : réponse complète mais plus lente, panne écrite dans les logs |
+| Cache géré par deux nœuds du graphe | Toute la logique de l'agent reste au même endroit |
+
+MongoDB est accessible seulement depuis la machine (`127.0.0.1:27017`), sans mot de passe :
+acceptable pour un POC sans donnée personnelle, à protéger en production.
+
+### Vider le cache
+
+À faire après une modification du prompt, du modèle, du corpus ou du format des réponses
+(depuis la racine) :
+
+```bash
+docker compose exec mongodb mongosh chess_agent --quiet --eval "db.agent_responses.deleteMany({})"
 ```
 
 ## ⚠️ Limites connues
@@ -353,7 +398,11 @@ uv run python -m scripts.observe_agent   # 2 positions, réponse du LLM et temps
 - **Agent, corpus RAG** : les fiches ne contiennent aucun texte explicatif (nom, famille,
   ECO, coups, lien) : le LLM ne peut pas expliquer les idées stratégiques. 3 fiches sont
   toujours transmises, même hors sujet (mélange possible).
-- **Agent, temps** : environ 13 s, jusqu'à 50 s au premier appel (chargement des modèles).
+- **Agent, nombres altérés** : malgré la température 0, le LLM a une fois déformé un nombre
+  (1070515 parties au lieu de 1 075 515). L'interface affichera donc les données de `moves`,
+  pas celles du texte `answer`.
+- **Agent, temps** : environ 13 s pour une nouvelle position, jusqu'à 50 s au premier appel
+  (chargement des modèles) ; moins d'une seconde si la réponse est en cache.
 
 - Le jeton Lichess est lu depuis `.env` en local, mais n'est pas encore transmis au conteneur
   Docker. L'explorateur `/masters` répond actuellement sans jeton ; à transmettre via
@@ -371,10 +420,10 @@ uv run python -m scripts.observe_agent   # 2 positions, réponse du LLM et temps
   vidéos générales ne portent pas sur la position étudiée : elles sont signalées par
   `kind: "general"`.
 - **YouTube, réserve générale** : gardée en mémoire de l'API, donc vidée à chaque
-  redémarrage (1 recherche de plus) ; un cache MongoDB pourrait la remplacer.
+  redémarrage (1 recherche de plus).
 - **YouTube, lecture intégrée** : `embed_url` ouvert seul dans un onglet donne l'erreur 153
   (YouTube vérifie la page qui intègre le lecteur) ; il est destiné à une `<iframe>` dans
-  l'interface (étape 5), avec `referrerpolicy="strict-origin-when-cross-origin"`.
+  l'interface (étape 7), avec `referrerpolicy="strict-origin-when-cross-origin"`.
 - **Image Docker** : PyTorch est installé en version CPU (dépôt `pytorch-cpu` déclaré dans
   `backend/pyproject.toml`). La version GPU distribuée par défaut sous Linux portait
   l'image à 9,9 Go sans carte graphique pour s'en servir ; elle fait 2,5 Go en version CPU.
@@ -388,6 +437,7 @@ uv run python -m scripts.observe_agent   # 2 positions, réponse du LLM et temps
 | 3 | RAG Milvus : corpus WikiChess, import, route `/vector-search`, 49 tests, pertinence mesurée | ✅ Terminée |
 | 4 | API YouTube : routes `/videos/{opening}` et `/videos`, toujours 3 vidéos, 72 tests | ✅ Terminée |
 | 5 | Agent LangGraph : graphe à 4 nœuds, LLM local (Ollama), route `/agent`, repli par service, 85 tests | ✅ Fonctionnel (ancrage à améliorer) |
-| 6 | Interface Angular | ⏳ |
-| 7 | Packaging | ⏳ |
-| 8 | Étude de faisabilité analyse vidéo | ⏳ |
+| 6 | Cache MongoDB : réponses de l'agent gardées 7 jours, graphe à 6 nœuds, 100 tests | ✅ Terminée |
+| 7 | Interface Angular | ⏳ |
+| 8 | Packaging | ⏳ |
+| 9 | Étude de faisabilité analyse vidéo | ⏳ |
