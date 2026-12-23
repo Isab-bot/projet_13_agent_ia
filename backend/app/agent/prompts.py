@@ -4,13 +4,12 @@ from app.agent.state import AgentState
 from app.schemas import AggregatedMove
 
 # Règles identiques à chaque appel : plan du mentor (16/11) + ancrage
+# Pas de vidéos ici : ce texte est mis en cache, alors que les vidéos sont renouvelées
 SYSTEM_PROMPT = """Tu es un professeur d'échecs qui s'adresse à un joueur débutant.
 Rédige en français une réponse pédagogique à partir des DONNÉES fournies, en suivant ce plan :
 1. Ouverture : nomme l'ouverture identifiée, ou indique qu'aucune ouverture n'a été identifiée.
 2. Coups recommandés : présente les coups dans l'ordre du tableau, avec leurs sources et leur évaluation.
 3. Fiches documentaires : présente le nom, le code ECO, les coups de référence et le lien de chaque fiche.
-4. Vidéos : présente les vidéos. Une vidéo de type « general » porte sur les principes généraux
-des ouvertures, pas sur l'ouverture identifiée.
 
 Règles strictes :
 - Utilise uniquement les DONNÉES fournies. Ne cite aucun coup, aucune ouverture
@@ -38,7 +37,7 @@ def _format_move(move: AggregatedMove) -> str:
 
 
 def build_user_message(state: AgentState) -> str:
-    """Données de cette analyse : tout ce que les nœuds ont écrit dans l'état."""
+    """Données de cette analyse : ouverture, coups et fiches écrits dans l'état (sans les vidéos)."""
     opening = state["opening"]
     lines = ["DONNÉES", f"Position (FEN) : {state['fen']}"]
 
@@ -56,12 +55,6 @@ def build_user_message(state: AgentState) -> str:
         f"- {doc.name} | ECO {doc.eco} | coups : {doc.moves} | source : {doc.source_url}"
         for doc in documents
     ] or ["- aucune fiche"]
-
-    lines.append("Vidéos :")
-    lines += [
-        f"- [{video.kind}] {video.title} ({video.channel}) : {video.url}"
-        for video in state["videos"]
-    ] or ["- aucune vidéo"]
 
     unavailable = state.get("unavailable", [])
     lines.append(
