@@ -1,12 +1,16 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+/**
+ * Composant App : la page entière.
+ *
+ * Contient les autres composants (pour l'instant : l'échiquier).
+ */
+
+import { Component } from '@angular/core';
+import { Board } from './board/board';
 
 @Component({
-  imports: [RouterOutlet],
-  selector: 'app-root',
-  styleUrl: './app.css',
+  selector: 'app-root', // balise présente dans src/index.html
+  imports: [Board], // ce que app.html a le droit d'utiliser
   templateUrl: './app.html',
+  styleUrl: './app.css',
 })
-export class App {
-  protected readonly title = signal('chess-agent-ui');
-}
+export class App {}

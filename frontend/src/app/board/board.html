@@ -1,0 +1,11 @@
+<h2>Échiquier</h2>
+
+<ngx-chess-board #chessboard [size]="400" (moveChange)="onMove($event)" />
+
+<label for="fen">Position (FEN)</label>
+<input #fenInput id="fen" type="text" size="70" [value]="fen()" />
+<button type="button" (click)="loadFen(fenInput.value, chessboard)">Afficher</button>
+
+@if (fenError()) {
+  <p role="alert">{{ fenError() }}</p>
+}
