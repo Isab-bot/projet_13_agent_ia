@@ -22,6 +22,11 @@ API_VERSION = "0.1.0"
 # Préfixe commun à toutes les routes : permet de versionner l'API
 API_PREFIX = "/api/v1"
 
+# --- CORS : pages web autorisées à lire les réponses de l'API (étape 7) -----
+
+# Une origine = protocole + hôte + port ; par défaut, l'interface Angular en développement
+CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:4200").split(",")
+
 
 # --- Lichess (explorateur d'ouvertures, base des parties de maîtres) -------
 

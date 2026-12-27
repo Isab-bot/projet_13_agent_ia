@@ -7,6 +7,7 @@ Crée l'application et expose les routes.
 from typing import Annotated
 
 from fastapi import APIRouter, FastAPI, Path, Query
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.agent.graph import build_graph
 from app.config import (
@@ -14,6 +15,7 @@ from app.config import (
     API_PREFIX,
     API_TITLE,
     API_VERSION,
+    CORS_ORIGINS,
     VECTOR_SEARCH_MAX_K,
     VECTOR_SEARCH_TOP_K,
 )
@@ -40,6 +42,13 @@ app = FastAPI(
     title=API_TITLE,
     description=API_DESCRIPTION,
     version=API_VERSION,
+)
+
+# CORS : le navigateur laisse l'interface Angular lire les réponses de l'API (étape 7)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS,
+    allow_methods=["GET"],  # l'API ne fait que lire
 )
 
 # Exceptions métier -> réponses HTTP (voir app/exceptions.py)
@@ -178,7 +187,7 @@ def videos(
     tags=["agent"],
 )
 def run_agent(fen: str) -> AgentResponse:
-    """Fait circuler la position dans le graphe LangGraph (4 nœuds, un seul LLM à la fin).
+    """Fait circuler la position dans le graphe LangGraph (6 nœuds, un seul LLM).
 
     422 si la FEN est invalide. Un service en panne ne bloque pas la réponse (repli) :
     200 partiel, avec la liste des services manquants dans `unavailable`.

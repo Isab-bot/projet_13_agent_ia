@@ -3,13 +3,12 @@
  *
  * Garde l'échiquier (ngx-chess-board) et le champ FEN synchronisés :
  * un coup joué met à jour la FEN, une FEN saisie déplace les pièces.
+ * Le bouton « Analyser » demande au service d'appeler l'agent.
  */
 
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { MoveChange, NgxChessBoardModule, NgxChessBoardView } from 'ngx-chess-board';
-
-/** Position de départ d'une partie d'échecs. */
-const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+import { AgentService } from '../agent/agent.service';
 
 @Component({
   selector: 'app-board', // nom de la balise : <app-board />
@@ -18,8 +17,10 @@ const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
   styleUrl: './board.css',
 })
 export class Board {
-  /** FEN de la position affichée ; la page se met à jour quand elle change. */
-  protected readonly fen = signal(START_FEN);
+  protected readonly agent = inject(AgentService);
+
+  /** FEN de la position affichée : gardée par le service, qui l'envoie à l'API. */
+  protected readonly fen = this.agent.fen;
 
   /** Message affiché sous le champ FEN ; null = pas d'erreur. */
   protected readonly fenError = signal<string | null>(null);

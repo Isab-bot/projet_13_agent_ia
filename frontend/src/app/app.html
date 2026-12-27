@@ -1,2 +1,19 @@
 <h1>Agent d'aide aux ouvertures d'échecs</h1>
 <app-board />
+
+@if (agent.loading()) {
+  <p role="status">Analyse en cours… Une nouvelle position peut prendre jusqu'à une minute.</p>
+}
+
+@if (agent.error()) {
+  <p role="alert">{{ agent.error() }}</p>
+}
+
+@if (agent.outdated()) {
+  <p role="status">Les pièces ont bougé : ces résultats concernent la position précédente.</p>
+}
+
+<!-- Provisoire : la réponse brute, remplacée par les zones du croquis en 7.4 et 7.5 -->
+@if (agent.response(); as response) {
+  <pre>{{ response | json }}</pre>
+}

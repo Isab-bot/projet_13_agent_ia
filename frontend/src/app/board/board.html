@@ -9,3 +9,5 @@
 @if (fenError()) {
   <p role="alert">{{ fenError() }}</p>
 }
+
+<button type="button" [disabled]="agent.loading()" (click)="agent.analyze()">Analyser</button>
