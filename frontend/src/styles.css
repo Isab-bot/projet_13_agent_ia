@@ -1,1 +1,88 @@
-/* You can add global styles to this file, and also import other style files */
+/* Styles communs à toute la page : couleurs, texte, boutons, panneaux. */
+
+:root {
+  /* Couleurs reprises des cases de l'échiquier */
+  --board-light: #baa378;
+  --accent: #61543c;
+  --page: #f6f3ec;
+  --surface: #fff;
+  --ink: #2b2620;
+  --ink-soft: #6b6253;
+  --line: #e2dac9;
+
+  /* États : vert = tout va bien, ambre = à savoir, rouge = erreur */
+  --ok-bg: #dfeedd;
+  --ok-ink: #22512a;
+  --warn-bg: #fbeccb;
+  --warn-ink: #6a4700;
+  --error-bg: #f8dcd7;
+  --error-ink: #7c2114;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.panel {
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.message {
+  margin: 0;
+  padding: 0.7rem 1rem;
+  border-radius: 8px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+
+.message.error {
+  background: var(--error-bg);
+  color: var(--error-ink);
+}
+
+button {
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+button.primary {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+button:focus-visible,
+input:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--board-light);
+  outline-offset: 2px;
+}

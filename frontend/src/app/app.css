@@ -1,0 +1,36 @@
+header,
+main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+h1 {
+  margin: 1.4rem 0 1.1rem;
+  font-size: 1.6rem;
+}
+
+/* Échiquier à gauche, résultats à droite (croquis du 27/12) */
+main {
+  display: grid;
+  grid-template-columns: 442px minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+  padding-bottom: 2rem;
+}
+
+.results {
+  display: grid;
+  gap: 1.25rem;
+}
+
+pre {
+  overflow-x: auto;
+}
+
+/* Écran étroit : une seule colonne */
+@media (max-width: 960px) {
+  main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

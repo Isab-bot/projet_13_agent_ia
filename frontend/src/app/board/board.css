@@ -1,0 +1,36 @@
+ngx-chess-board {
+  display: block;
+}
+
+.primary {
+  width: 400px;
+  max-width: 100%;
+  margin: 1rem 0;
+}
+
+label {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.fen {
+  display: flex;
+  max-width: 400px;
+  gap: 0.5rem;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--board-light);
+  border-radius: 6px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.message {
+  margin-top: 0.8rem;
+}

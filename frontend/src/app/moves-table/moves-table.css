@@ -1,0 +1,72 @@
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.55rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+thead th {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.san {
+  display: block;
+  font-size: 1.15rem;
+}
+
+.variation {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.bar {
+  display: flex;
+  min-width: 9rem;
+  height: 0.7rem;
+  border: 1px solid var(--accent);
+}
+
+.white {
+  background: #fff;
+}
+
+.draw {
+  background: var(--board-light);
+}
+
+.black {
+  background: #2b2620;
+}
+
+.percents,
+.legend {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.percents {
+  white-space: nowrap;
+}
+
+.legend {
+  margin: 0.8rem 0 0;
+}

@@ -1,13 +1,19 @@
-<h2>Échiquier</h2>
+<section class="panel">
+  <h2>Échiquier</h2>
 
-<ngx-chess-board #chessboard [size]="400" (moveChange)="onMove($event)" />
+  <ngx-chess-board #chessboard [size]="400" (moveChange)="onMove($event)" />
 
-<label for="fen">Position (FEN)</label>
-<input #fenInput id="fen" type="text" size="70" [value]="fen()" />
-<button type="button" (click)="loadFen(fenInput.value, chessboard)">Afficher</button>
+  <button type="button" class="primary" [disabled]="agent.loading()" (click)="agent.analyze()">
+    Analyser
+  </button>
 
-@if (fenError()) {
-  <p role="alert">{{ fenError() }}</p>
-}
+  <label for="fen">Position (FEN)</label>
+  <div class="fen">
+    <input #fenInput id="fen" type="text" spellcheck="false" [value]="fen()" />
+    <button type="button" (click)="loadFen(fenInput.value, chessboard)">Afficher</button>
+  </div>
 
-<button type="button" [disabled]="agent.loading()" (click)="agent.analyze()">Analyser</button>
+  @if (fenError()) {
+    <p class="message error" role="alert">{{ fenError() }}</p>
+  }
+</section>

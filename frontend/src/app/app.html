@@ -1,19 +1,40 @@
-<h1>Agent d'aide aux ouvertures d'échecs</h1>
-<app-board />
+<header>
+  <h1>Agent d'aide aux ouvertures d'échecs</h1>
+</header>
 
-@if (agent.loading()) {
-  <p role="status">Analyse en cours… Une nouvelle position peut prendre jusqu'à une minute.</p>
-}
+<main>
+  <app-board />
 
-@if (agent.error()) {
-  <p role="alert">{{ agent.error() }}</p>
-}
+  <div class="results">
+    @if (agent.loading()) {
+      <p class="message" role="status">
+        Analyse en cours… Une nouvelle position peut prendre jusqu'à une minute.
+      </p>
+    }
 
-@if (agent.outdated()) {
-  <p role="status">Les pièces ont bougé : ces résultats concernent la position précédente.</p>
-}
+    @if (agent.error()) {
+      <p class="message error" role="alert">{{ agent.error() }}</p>
+    }
 
-<!-- Provisoire : la réponse brute, remplacée par les zones du croquis en 7.4 et 7.5 -->
-@if (agent.response(); as response) {
-  <pre>{{ response | json }}</pre>
-}
+    @if (agent.outdated()) {
+      <p class="message" role="status">
+        Les pièces ont bougé : ces résultats concernent la position précédente.
+      </p>
+    }
+
+    @if (agent.response(); as response) {
+      <app-opening-panel [response]="response" />
+      <app-moves-table [moves]="response.moves" />
+
+      <!-- Provisoire : ce qui reste à afficher en 7.5 -->
+      <details>
+        <summary>Réponse brute de l'API</summary>
+        <pre>{{ response | json }}</pre>
+      </details>
+    } @else if (!agent.loading() && !agent.error()) {
+      <p class="panel">
+        Jouez un coup ou collez une position FEN, puis cliquez sur « Analyser ».
+      </p>
+    }
+  </div>
+</main>

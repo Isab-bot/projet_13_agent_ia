@@ -1,0 +1,64 @@
+<section class="panel">
+  <h2>Coups recommandés</h2>
+
+  @if (moves().length === 0) {
+    <p>Aucun coup à proposer pour cette position.</p>
+  } @else {
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Coup</th>
+            <th scope="col" class="number">Parties de maîtres</th>
+            <th scope="col">Blancs / nulles / noirs</th>
+            <th scope="col" class="number">Stockfish</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (move of moves(); track move.uci) {
+            <tr>
+              <th scope="row">
+                <span class="san">{{ move.san }}</span>
+                @if (move.opening) {
+                  <span class="variation">{{ move.opening.name }}</span>
+                }
+              </th>
+
+              <td class="number">
+                @if (move.games !== null) {
+                  {{ move.games | number }}
+                } @else {
+                  –
+                }
+              </td>
+
+              <td>
+                @if (move.white_pct !== null) {
+                  <div class="bar" aria-hidden="true">
+                    <span class="white" [style.flex-grow]="move.white_pct"></span>
+                    <span class="draw" [style.flex-grow]="move.draws_pct"></span>
+                    <span class="black" [style.flex-grow]="move.black_pct"></span>
+                  </div>
+                  <span class="percents">
+                    {{ move.white_pct | number: '1.0-0' }} % /
+                    {{ move.draws_pct | number: '1.0-0' }} % /
+                    {{ move.black_pct | number: '1.0-0' }} %
+                  </span>
+                } @else {
+                  –
+                }
+              </td>
+
+              <td class="number">{{ evaluation(move) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <p class="legend">
+      Parties de maîtres : Lichess. Stockfish évalue la position en pions, du point de vue des
+      blancs : un nombre positif leur est favorable, un nombre négatif est favorable aux noirs.
+    </p>
+  }
+</section>
