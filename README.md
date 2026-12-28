@@ -42,7 +42,8 @@ projet_13_agent_ia/
 │   │       ├── aggregator.py   # tableau commun Lichess + Stockfish
 │   │       ├── vector_search.py # recherche vectorielle WikiChess (Qwen3 + Milvus)
 │   │       ├── youtube.py      # vidéos explicatives (YouTube Data API v3)
-│   │       └── cache.py        # cache des réponses de l'agent (MongoDB)
+│   │       ├── cache.py        # cache des réponses de l'agent (MongoDB)
+│   │       └── service_status.py # état des services, pour le bandeau de l'interface
 │   ├── data/
 │   │   └── wikichess_openings.jsonl  # corpus RAG (non versionné, voir plus bas)
 │   ├── scripts/
@@ -56,7 +57,15 @@ projet_13_agent_ia/
 │   │   └── observe_cache.py        # lecture et écriture du cache, sans LLM
 │   ├── tests/                  # tests unitaires, sans réseau, moteur, Milvus, MongoDB, modèle ni YouTube
 │   └── Dockerfile              # image de l'API, avec Stockfish 19 et PyTorch CPU
-├── frontend/                   # Interface Angular (étape 7)
+├── frontend/                   # Interface Angular 22
+│   └── src/app/
+│       ├── agent/              # service qui appelle l'API, forme des données
+│       ├── board/              # échiquier et champ FEN
+│       ├── opening-panel/      # ouverture, position théorique ou non
+│       ├── moves-table/        # coups de Lichess et de Stockfish
+│       ├── explanation/        # texte du LLM et fiches du RAG
+│       ├── videos/             # trois vidéos YouTube
+│       └── status-bar/         # état des services
 ├── docker-compose.yml          # API + Milvus (standalone, etcd, minio) + MongoDB
 ├── .env.example                # Modèle des variables d'environnement
 └── README.md
@@ -69,6 +78,7 @@ projet_13_agent_ia/
 - Git
 - Docker Desktop (Docker Compose v2)
 - [uv](https://docs.astral.sh/uv/) (gestionnaire Python)
+- [Node.js](https://nodejs.org) 22.22.3, 24.15 ou 26 au minimum, pour l'interface Angular
 - Pour le développement local uniquement : [Stockfish 19](https://stockfishchess.org/download/),
   décompressé hors du projet (dans Docker, l'image l'installe elle-même)
 - Un compte [Lichess](https://lichess.org) et un [jeton personnel](https://lichess.org/account/oauth/token/create)
@@ -102,6 +112,7 @@ cp .env.example .env
 | `MILVUS_URI` | Adresse de Milvus (facultatif en local) | `http://localhost:19530` |
 | `MONGODB_URI` | Adresse de MongoDB (facultatif en local) | `mongodb://localhost:27017` |
 | `YOUTUBE_API_KEY` | Clé YouTube Data API v3 (jamais versionnée) | vide |
+| `CORS_ORIGINS` | Pages web autorisées à lire l'API, séparées par des virgules (facultatif) | `http://localhost:4200` |
 
 Dans Docker, `STOCKFISH_PATH` est fixé par le `Dockerfile` (`/usr/local/bin/stockfish`) et
 `MILVUS_URI` par `docker-compose.yml` (`http://standalone:19530`, nom du service Milvus dans
@@ -145,6 +156,17 @@ La version de Stockfish est fixée à un seul endroit : `ARG STOCKFISH_TAG=sf_19
 `backend/Dockerfile`. Elle doit rester identique à la version locale pour que les
 évaluations soient les mêmes partout.
 
+### Lancer l'interface
+
+Le backend doit être démarré (étape précédente). Depuis la racine :
+
+```bash
+cd frontend
+npm ci          # installe les versions exactes de package-lock.json
+npm start       # page sur http://localhost:4200
+npm test        # tests, sans API ni service
+```
+
 ### Arrêt
 
 ```bash
@@ -161,6 +183,7 @@ Préfixe commun : `/api/v1`. La FEN se place directement dans l'URL (Swagger enc
 | Route | Rôle | Réponse |
 |---|---|---|
 | `GET /healthcheck` | Signe de vie de l'API | `{"status": "ok", ...}` |
+| `GET /status` | État des services utilisés par l'agent | Une ligne par service : `up`, `down` ou `unknown` (YouTube, non testé pour garder le quota) |
 | `GET /moves/{fen}` | Coups théoriques (Lichess, parties de maîtres) | Coups, nombre de parties, % de résultats, ouverture |
 | `GET /evaluate/{fen}` | Analyse Stockfish (profondeur 18) | 3 meilleurs coups, évaluation en centipawns ou mat, variante |
 | `GET /analyze/{fen}` | Tableau commun Lichess + Stockfish | Une ligne par coup, rangs dans chaque source, cases vides si une source ne propose pas le coup |
@@ -388,6 +411,31 @@ acceptable pour un POC sans donnée personnelle, à protéger en production.
 docker compose exec mongodb mongosh chess_agent --quiet --eval "db.agent_responses.deleteMany({})"
 ```
 
+## 🖥️ Interface Angular
+
+Une seule page. Un composant par zone, et un seul fichier qui appelle l'API
+(`agent/agent.service.ts`).
+
+| Zone | Contenu | Source |
+|---|---|---|
+| Bandeau d'état | Vert, rouge ou gris pour chaque service | `/status` ; dernière analyse pour YouTube |
+| Ouverture | Nom, code ECO, trait, position théorique ou non | `opening`, `fen`, `moves` |
+| Échiquier | Pièces à déplacer, champ FEN synchronisé, bouton « Analyser » | `ngx-chess-board` |
+| Coups recommandés | Parties de maîtres, résultats, évaluation | `moves`, sans passer par le LLM |
+| Vidéos | Trois lecteurs intégrés et leurs liens | `videos` |
+| Explication | Texte du LLM affiché mot par mot, puis fiches du RAG | `answer`, `documents` |
+
+### Choix
+
+| Choix | Raison |
+|---|---|
+| `ngx-chess-board` 2.2.3 | Bibliothèque de la consigne. La 3.0.0 est inutilisable (publiée sans être compilée). La 2.2.3 vise Angular 13 : `overrides` (`package.json`) lui fait accepter Angular 22 |
+| `lodash` remplacée par `lodash-es` | `ngx-chess-board` importe `lodash` sans la déclarer ; la version ES fonctionne aussi dans les tests |
+| Bouton « Analyser » plutôt qu'un appel à chaque coup | Pas d'analyse pour des positions déjà dépassées ; quota YouTube préservé |
+| FEN contrôlée dans la page, puis dans l'API | Réponse immédiate à l'utilisateur ; l'API garde le dernier mot (`422`) |
+| Texte du LLM affiché mot par mot | Effet visuel seulement : le texte est déjà reçu en entier. Un vrai streaming demanderait de modifier le graphe et le cache |
+| Route `/status` plutôt que `unavailable` | Lors d'un cache hit, les services ne sont pas appelés : `unavailable` est vide même s'ils sont arrêtés |
+
 ## ⚠️ Limites connues
 
 - **Agent, ancrage** : sur une position avec ouverture, `llama3.1:8b` ajoute des
@@ -399,8 +447,8 @@ docker compose exec mongodb mongosh chess_agent --quiet --eval "db.agent_respons
   ECO, coups, lien) : le LLM ne peut pas expliquer les idées stratégiques. 3 fiches sont
   toujours transmises, même hors sujet (mélange possible).
 - **Agent, nombres altérés** : malgré la température 0, le LLM a une fois déformé un nombre
-  (1070515 parties au lieu de 1 075 515). L'interface affichera donc les données de `moves`,
-  pas celles du texte `answer`.
+  (1 075 515 parties au lieu de 1 070 515). L'interface affiche donc les données de `moves`
+  et signale que le texte `answer` peut contenir des erreurs.
 - **Agent, temps** : environ 13 s pour une nouvelle position, jusqu'à 50 s au premier appel
   (chargement des modèles) ; moins d'une seconde si la réponse est en cache.
 
@@ -422,8 +470,11 @@ docker compose exec mongodb mongosh chess_agent --quiet --eval "db.agent_respons
 - **YouTube, réserve générale** : gardée en mémoire de l'API, donc vidée à chaque
   redémarrage (1 recherche de plus).
 - **YouTube, lecture intégrée** : `embed_url` ouvert seul dans un onglet donne l'erreur 153
-  (YouTube vérifie la page qui intègre le lecteur) ; il est destiné à une `<iframe>` dans
-  l'interface (étape 7), avec `referrerpolicy="strict-origin-when-cross-origin"`.
+  (YouTube vérifie la page qui intègre le lecteur). Il fonctionne dans l'interface, dans une
+  `<iframe>` avec `referrerpolicy="strict-origin-when-cross-origin"`.
+- **Interface, échiquier** : `ngx-chess-board` n'est plus mise à jour depuis 2023. Taille fixe
+  (400 px), donc peu adaptée à un téléphone.
+- **Interface, Docker** : la page se lance avec `npm start` ; son conteneur viendra à l'étape 8.
 - **Image Docker** : PyTorch est installé en version CPU (dépôt `pytorch-cpu` déclaré dans
   `backend/pyproject.toml`). La version GPU distribuée par défaut sous Linux portait
   l'image à 9,9 Go sans carte graphique pour s'en servir ; elle fait 2,5 Go en version CPU.
@@ -438,6 +489,6 @@ docker compose exec mongodb mongosh chess_agent --quiet --eval "db.agent_respons
 | 4 | API YouTube : routes `/videos/{opening}` et `/videos`, toujours 3 vidéos, 72 tests | ✅ Terminée |
 | 5 | Agent LangGraph : graphe à 4 nœuds, LLM local (Ollama), route `/agent`, repli par service, 85 tests | ✅ Fonctionnel (ancrage à améliorer) |
 | 6 | Cache MongoDB : réponses de l'agent gardées 7 jours, graphe à 6 nœuds, 100 tests | ✅ Terminée |
-| 7 | Interface Angular | ⏳ |
+| 7 | Interface Angular : échiquier, résultats, vidéos, état des services ; route `/status`, 107 tests backend et 8 tests d'interface | ✅ Terminée |
 | 8 | Packaging | ⏳ |
 | 9 | Étude de faisabilité analyse vidéo | ⏳ |
