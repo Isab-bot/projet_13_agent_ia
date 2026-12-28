@@ -1,0 +1,23 @@
+<section class="panel">
+  <h2>Vidéos</h2>
+
+  @if (videos().length > 0) {
+    <div class="row">
+      @for (video of videos(); track video.video_id) {
+        <article>
+          <iframe
+            [src]="video.player"
+            [title]="video.title"
+            loading="lazy"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen
+          ></iframe>
+          <a [href]="video.url" target="_blank" rel="noopener">{{ video.title }}</a>
+          <p>{{ video.channel }}{{ video.kind === 'general' ? ' · recommandation générale' : '' }}</p>
+        </article>
+      }
+    </div>
+  } @else {
+    <p class="message">Vidéos indisponibles : YouTube ne répond pas.</p>
+  }
+</section>

@@ -1,0 +1,45 @@
+.answer {
+  margin: 0 0 0.8rem;
+  white-space: pre-line; /* garde les retours à la ligne du LLM */
+  overflow-wrap: anywhere;
+}
+
+h3 {
+  margin: 1.2rem 0 0.4rem;
+  font-size: 1rem;
+}
+
+/* Fiches côte à côte */
+ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--line);
+}
+
+a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.details {
+  display: block;
+  margin: 0;
+}
+
+.details,
+.note {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.note {
+  margin: 0;
+}

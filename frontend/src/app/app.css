@@ -1,36 +1,38 @@
 header,
 main {
-  max-width: 1200px;
+  max-width: 1440px;
   margin: 0 auto;
   padding: 0 1.25rem;
 }
 
 h1 {
-  margin: 1.4rem 0 1.1rem;
-  font-size: 1.6rem;
+  margin: 0.8rem 0 0.7rem;
+  font-size: 1.4rem;
 }
 
-/* Échiquier à gauche, résultats à droite (croquis du 27/12) */
+/* De haut en bas : ouverture, deux colonnes, explication (disposition du 28/12) */
 main {
   display: grid;
-  grid-template-columns: 442px minmax(0, 1fr);
-  gap: 1.25rem;
-  align-items: start;
+  gap: 1rem;
   padding-bottom: 2rem;
+}
+
+/* Échiquier à gauche ; coups et vidéos à droite */
+.columns {
+  display: grid;
+  grid-template-columns: 442px minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
 }
 
 .results {
   display: grid;
-  gap: 1.25rem;
-}
-
-pre {
-  overflow-x: auto;
+  gap: 1rem;
 }
 
 /* Écran étroit : une seule colonne */
 @media (max-width: 960px) {
-  main {
+  .columns {
     grid-template-columns: minmax(0, 1fr);
   }
 }

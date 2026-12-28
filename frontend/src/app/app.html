@@ -3,38 +3,42 @@
 </header>
 
 <main>
-  <app-board />
+  @if (agent.loading()) {
+    <p class="message" role="status">
+      Analyse en cours… Une nouvelle position peut prendre jusqu'à une minute.
+    </p>
+  }
 
-  <div class="results">
-    @if (agent.loading()) {
-      <p class="message" role="status">
-        Analyse en cours… Une nouvelle position peut prendre jusqu'à une minute.
-      </p>
-    }
+  @if (agent.error()) {
+    <p class="message error" role="alert">{{ agent.error() }}</p>
+  }
 
-    @if (agent.error()) {
-      <p class="message error" role="alert">{{ agent.error() }}</p>
-    }
+  @if (agent.outdated()) {
+    <p class="message" role="status">
+      Les pièces ont bougé : ces résultats concernent la position précédente.
+    </p>
+  }
 
-    @if (agent.outdated()) {
-      <p class="message" role="status">
-        Les pièces ont bougé : ces résultats concernent la position précédente.
-      </p>
-    }
+  @if (agent.response(); as response) {
+    <app-opening-panel [response]="response" />
+  }
 
-    @if (agent.response(); as response) {
-      <app-opening-panel [response]="response" />
-      <app-moves-table [moves]="response.moves" />
+  <div class="columns">
+    <app-board />
 
-      <!-- Provisoire : ce qui reste à afficher en 7.5 -->
-      <details>
-        <summary>Réponse brute de l'API</summary>
-        <pre>{{ response | json }}</pre>
-      </details>
-    } @else if (!agent.loading() && !agent.error()) {
-      <p class="panel">
-        Jouez un coup ou collez une position FEN, puis cliquez sur « Analyser ».
-      </p>
-    }
+    <div class="results">
+      @if (agent.response(); as response) {
+        <app-moves-table [moves]="response.moves" />
+        <app-videos [response]="response" />
+      } @else if (!agent.loading() && !agent.error()) {
+        <p class="panel">
+          Jouez un coup ou collez une position FEN, puis cliquez sur « Analyser ».
+        </p>
+      }
+    </div>
   </div>
+
+  @if (agent.response(); as response) {
+    <app-explanation [response]="response" />
+  }
 </main>

@@ -7,8 +7,6 @@
     <p class="name">Aucune ouverture identifiée</p>
   }
 
-  <p class="facts">
-    <span class="badge" [class]="theory().status">{{ theory().label }}</span>
-    {{ turn() }}
-  </p>
+  <span class="badge" [class]="theory().status">{{ theory().label }}</span>
+  <span>{{ turn() }}</span>
 </section>

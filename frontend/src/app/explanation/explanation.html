@@ -1,0 +1,33 @@
+<section class="panel">
+  <h2>Explication</h2>
+
+  @if (response().answer) {
+    <p class="answer">{{ text() }}</p>
+    @if (writing()) {
+      <button type="button" (click)="showAll()">Tout afficher</button>
+    } @else {
+      <p class="note">
+        Texte rédigé par un LLM à partir des données de cette page : il peut contenir des erreurs. Le
+        tableau des coups fait référence.
+      </p>
+    }
+  } @else {
+    <p class="message">
+      Explication indisponible : le LLM ne répond pas. Les autres résultats restent valables.
+    </p>
+  }
+
+  <h3>Fiches d'ouvertures les plus proches</h3>
+  @if (response().documents.length > 0) {
+    <ul>
+      @for (document of response().documents; track document.source_url) {
+        <li>
+          <a [href]="document.source_url" target="_blank" rel="noopener">{{ document.name }}</a>
+          <span class="details">{{ document.eco }} · {{ document.moves }}</span>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="details">{{ noDocumentReason() }}</p>
+  }
+</section>
