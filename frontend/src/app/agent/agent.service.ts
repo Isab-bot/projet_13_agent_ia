@@ -63,6 +63,13 @@ export class AgentService {
     });
   }
 
+  /** Nouvelle partie : position de départ, sans résultat ni erreur. */
+  reset(): void {
+    this.fen.set(START_FEN);
+    this.response.set(null);
+    this.error.set(null);
+  }
+
   /** Demande l'état des services : à l'ouverture de la page, puis après chaque analyse. */
   refreshStatus(): void {
     this.http.get<ServicesStatus>(`${API_URL}/status`).subscribe({

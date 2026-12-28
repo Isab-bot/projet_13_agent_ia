@@ -39,6 +39,10 @@ main {
   gap: 1rem;
 }
 
+p.panel {
+  margin: 0;
+}
+
 /* Écran étroit : une seule colonne */
 @media (max-width: 960px) {
   .columns {

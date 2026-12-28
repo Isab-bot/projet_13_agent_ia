@@ -420,7 +420,7 @@ Une seule page. Un composant par zone, et un seul fichier qui appelle l'API
 |---|---|---|
 | Bandeau d'état | Vert, rouge ou gris pour chaque service | `/status` ; dernière analyse pour YouTube |
 | Ouverture | Nom, code ECO, trait, position théorique ou non | `opening`, `fen`, `moves` |
-| Échiquier | Pièces à déplacer, champ FEN synchronisé, bouton « Analyser » | `ngx-chess-board` |
+| Échiquier | Pièces à déplacer, champ FEN synchronisé, boutons « Analyser » et « Nouvelle partie » | `ngx-chess-board` |
 | Coups recommandés | Parties de maîtres, résultats, évaluation | `moves`, sans passer par le LLM |
 | Vidéos | Trois lecteurs intégrés et leurs liens | `videos` |
 | Explication | Texte du LLM affiché mot par mot, puis fiches du RAG | `answer`, `documents` |
@@ -489,6 +489,6 @@ Une seule page. Un composant par zone, et un seul fichier qui appelle l'API
 | 4 | API YouTube : routes `/videos/{opening}` et `/videos`, toujours 3 vidéos, 72 tests | ✅ Terminée |
 | 5 | Agent LangGraph : graphe à 4 nœuds, LLM local (Ollama), route `/agent`, repli par service, 85 tests | ✅ Fonctionnel (ancrage à améliorer) |
 | 6 | Cache MongoDB : réponses de l'agent gardées 7 jours, graphe à 6 nœuds, 100 tests | ✅ Terminée |
-| 7 | Interface Angular : échiquier, résultats, vidéos, état des services ; route `/status`, 107 tests backend et 8 tests d'interface | ✅ Terminée |
+| 7 | Interface Angular : échiquier, résultats, vidéos, état des services ; route `/status`, 107 tests backend et 9 tests d'interface | ✅ Terminée |
 | 8 | Packaging | ⏳ |
 | 9 | Étude de faisabilité analyse vidéo | ⏳ |

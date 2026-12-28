@@ -2,10 +2,15 @@ ngx-chess-board {
   display: block;
 }
 
-.primary {
-  width: 400px;
-  max-width: 100%;
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 400px;
   margin: 0.7rem 0 0.5rem;
+}
+
+.primary {
+  flex: 1;
 }
 
 label {

@@ -3,9 +3,14 @@
 
   <ngx-chess-board #chessboard [size]="400" (moveChange)="onMove($event)" />
 
-  <button type="button" class="primary" [disabled]="agent.loading()" (click)="agent.analyze()">
-    Analyser
-  </button>
+  <div class="actions">
+    <button type="button" class="primary" [disabled]="agent.loading()" (click)="agent.analyze()">
+      Analyser
+    </button>
+    <button type="button" [disabled]="agent.loading()" (click)="newGame(chessboard)">
+      Nouvelle partie
+    </button>
+  </div>
 
   <label for="fen">Position (FEN)</label>
   <div class="fen">

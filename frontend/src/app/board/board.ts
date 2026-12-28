@@ -31,6 +31,13 @@ export class Board {
     this.fenError.set(null);
   }
 
+  /** Appelée par le bouton « Nouvelle partie ». */
+  protected newGame(chessboard: NgxChessBoardView): void {
+    chessboard.reset(); // replace les pièces
+    this.agent.reset(); // remet la FEN de départ et efface les résultats
+    this.fenError.set(null);
+  }
+
   /**
    * Champ FEN -> échiquier : appelée par le bouton « Afficher ».
    *

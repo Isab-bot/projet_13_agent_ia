@@ -119,6 +119,16 @@ describe('Page', () => {
     await clickAnalyze(); // la requête part toujours avec START_FEN
   });
 
+  it('efface les résultats quand on commence une nouvelle partie', async () => {
+    (await clickAnalyze()).flush(agentResponse());
+    await fixture.whenStable();
+    page.querySelector<HTMLButtonElement>('.actions button:last-child')!.click();
+    await fixture.whenStable();
+
+    expect(page.querySelector('app-moves-table')).toBeNull();
+    expect(page.querySelector<HTMLInputElement>('#fen')!.value).toBe(START_FEN);
+  });
+
   it('montre en rouge un service en panne', async () => {
     api
       .expectOne('http://localhost:8000/api/v1/status')
