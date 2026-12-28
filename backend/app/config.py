@@ -113,6 +113,8 @@ YOUTUBE_GENERAL_CACHE_S = 24 * 60 * 60
 OLLAMA_MODEL = "llama3.1:8b"
 # Adresse du serveur d'inférence Ollama : localhost sur Windows (comme MILVUS_URI)
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+# Route /status : délai pour savoir si Ollama est démarré (il répond aussitôt)
+OLLAMA_STATUS_TIMEOUT_S = 2.0
 
 
 # --- MongoDB : cache des réponses de l'agent (étape 6) ----------------------

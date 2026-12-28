@@ -1,0 +1,10 @@
+<ul aria-label="État des services">
+  @for (item of items(); track item.label) {
+    <li [class]="item.state" [title]="item.label + ' : ' + item.text">
+      <span class="symbol" aria-hidden="true">{{ item.symbol }}</span>
+      {{ item.label }}
+      <span class="hidden">: {{ item.text }}</span>
+    </li>
+  }
+</ul>
+<button type="button" (click)="agent.refreshStatus()">Actualiser</button>

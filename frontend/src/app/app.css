@@ -10,6 +10,15 @@ h1 {
   font-size: 1.4rem;
 }
 
+/* Titre à gauche, état des services à droite */
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
 /* De haut en bas : ouverture, deux colonnes, explication (disposition du 28/12) */
 main {
   display: grid;

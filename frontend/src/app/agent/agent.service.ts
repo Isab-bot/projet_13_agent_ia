@@ -7,7 +7,7 @@
 
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { AgentResponse } from './agent.models';
+import { AgentResponse, ServicesStatus } from './agent.models';
 
 const API_URL = 'http://localhost:8000/api/v1';
 
@@ -30,6 +30,12 @@ export class AgentService {
   /** Message d'erreur ; null = pas d'erreur. */
   readonly error = signal<string | null>(null);
 
+  /** État des services ; null = pas encore reçu, ou API injoignable. */
+  readonly status = signal<ServicesStatus | null>(null);
+
+  /** true si l'API n'a pas répondu à la demande d'état. */
+  readonly apiDown = signal(false);
+
   /** true si les pièces ont bougé depuis l'analyse affichée. */
   readonly outdated = computed(() => {
     const response = this.response();
@@ -46,11 +52,27 @@ export class AgentService {
       next: (response) => {
         this.response.set(response);
         this.loading.set(false);
+        this.refreshStatus();
       },
       error: (error: HttpErrorResponse) => {
         this.response.set(null); // ne pas laisser l'ancienne analyse sous l'erreur
         this.error.set(errorMessage(error));
         this.loading.set(false);
+        this.refreshStatus();
+      },
+    });
+  }
+
+  /** Demande l'état des services : à l'ouverture de la page, puis après chaque analyse. */
+  refreshStatus(): void {
+    this.http.get<ServicesStatus>(`${API_URL}/status`).subscribe({
+      next: (status) => {
+        this.status.set(status);
+        this.apiDown.set(false);
+      },
+      error: () => {
+        this.status.set(null);
+        this.apiDown.set(true);
       },
     });
   }

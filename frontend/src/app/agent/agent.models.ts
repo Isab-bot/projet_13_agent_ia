@@ -54,3 +54,10 @@ export interface AgentResponse {
   answer: string | null; // null = LLM indisponible
   unavailable: string[]; // services en panne, ex. ["llm"]
 }
+
+/** État d'un service, renvoyé par la route /api/v1/status. */
+export type ServiceState = 'up' | 'down' | 'unknown';
+
+export interface ServicesStatus {
+  services: { name: string; state: ServiceState }[];
+}

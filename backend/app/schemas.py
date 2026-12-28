@@ -11,7 +11,19 @@ class HealthResponse(BaseModel):
     status: str
     api_version: str
 
-   
+
+class ServiceStatus(BaseModel):
+    """État d'un service, pour le bandeau de l'interface (étape 7)."""
+
+    name: str  # "lichess", "stockfish", "rag", "llm", "mongodb" ou "youtube"
+    state: Literal["up", "down", "unknown"]  # unknown = non testé
+
+
+class ServicesStatus(BaseModel):
+    """Réponse de la route /api/v1/status."""
+
+    services: list[ServiceStatus]
+
 
 # --- Lichess (sous-étape 2.3) ----------------------------------------------
 

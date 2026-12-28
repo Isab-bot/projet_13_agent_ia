@@ -10,11 +10,12 @@ import { Board } from './board/board';
 import { Explanation } from './explanation/explanation';
 import { MovesTable } from './moves-table/moves-table';
 import { OpeningPanel } from './opening-panel/opening-panel';
+import { StatusBar } from './status-bar/status-bar';
 import { Videos } from './videos/videos';
 
 @Component({
   selector: 'app-root', // balise présente dans src/index.html
-  imports: [Board, Explanation, MovesTable, OpeningPanel, Videos], // ce que app.html a le droit d'utiliser
+  imports: [Board, Explanation, MovesTable, OpeningPanel, StatusBar, Videos], // utilisés dans app.html
   templateUrl: './app.html',
   styleUrl: './app.css',
 })

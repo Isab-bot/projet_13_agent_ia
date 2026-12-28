@@ -25,6 +25,7 @@ from app.schemas import (
     AggregatedAnalysis,
     EngineAnalysis,
     HealthResponse,
+    ServicesStatus,
     TheoreticalMovesResult,
     VectorSearchResult,
     VideoSearchResult,
@@ -32,6 +33,7 @@ from app.schemas import (
 from app.services.aggregator import aggregate
 from app.services.fen_validator import validate_fen
 from app.services.lichess import get_theoretical_moves
+from app.services.service_status import get_services_status
 from app.services.stockfish import analyse_position
 from app.services.vector_search import search_openings
 from app.services.youtube import general_videos, search_videos
@@ -71,6 +73,18 @@ router = APIRouter(prefix=API_PREFIX)
 def healthcheck() -> HealthResponse:
     """Signe de vie de l'API, appelé par le HEALTHCHECK Docker."""
     return HealthResponse(status="ok", api_version=API_VERSION)
+
+
+@router.get(
+    "/status",
+    response_model=ServicesStatus,
+    summary="État des services utilisés par l'agent",
+    tags=["monitoring"],
+)
+def services_status() -> ServicesStatus:
+    """Interroge brièvement chaque service. Toujours 200 : une panne est une information."""
+    return get_services_status()
+
 
 @router.get(
     "/moves/{fen:path}",
