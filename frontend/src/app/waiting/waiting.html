@@ -1,0 +1,17 @@
+<div class="panel">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path class="glass" d="M6 3h12M6 21h12M7 3c0 5 4 6 4 9s-4 4-4 9M17 3c0 5-4 6-4 9s4 4 4 9" />
+    <path class="sand" d="M9 7h6l-3 3.5zM8.5 20c.4-2.6 2-3.6 3.5-5 1.5 1.4 3.1 2.4 3.5 5z" />
+  </svg>
+
+  <div class="text">
+    <p role="status">Analyse en cours…</p>
+    <div class="track" aria-hidden="true"><div class="runner"></div></div>
+    <p class="note">
+      Une position déjà analysée répond en moins de 2 s, une nouvelle peut prendre jusqu'à une
+      minute.
+    </p>
+  </div>
+
+  <p class="seconds" aria-hidden="true">{{ seconds() }} s</p>
+</div>

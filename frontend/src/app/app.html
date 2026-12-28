@@ -5,9 +5,7 @@
 
 <main>
   @if (agent.loading()) {
-    <p class="message" role="status">
-      Analyse en cours… Une nouvelle position peut prendre jusqu'à une minute.
-    </p>
+    <app-waiting />
   }
 
   @if (agent.error()) {

@@ -1,0 +1,93 @@
+.panel {
+  display: flex;
+  gap: 1.1rem;
+  align-items: center;
+}
+
+svg {
+  flex: none;
+  width: 2.6rem;
+  height: 2.6rem;
+  animation: turn 2.4s ease-in-out infinite;
+}
+
+.glass {
+  fill: none;
+  stroke: var(--accent);
+  stroke-linecap: round;
+  stroke-width: 1.6;
+}
+
+.sand {
+  fill: var(--board-light);
+}
+
+.text {
+  flex: 1;
+}
+
+p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.note {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.seconds {
+  min-width: 3.5rem;
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.track {
+  height: 6px;
+  margin: 0.4rem 0;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.runner {
+  width: 30%;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+  animation: run 1.8s ease-in-out infinite;
+}
+
+/* Le sablier attend, puis se retourne */
+@keyframes turn {
+  0%,
+  60% {
+    transform: rotate(0);
+  }
+  100% {
+    transform: rotate(180deg);
+  }
+}
+
+@keyframes run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(334%);
+  }
+}
+
+/* Animations désactivées dans Windows : seul le compteur avance */
+@media (prefers-reduced-motion: reduce) {
+  svg,
+  .runner {
+    animation: none;
+  }
+
+  .runner {
+    width: 100%;
+  }
+}
