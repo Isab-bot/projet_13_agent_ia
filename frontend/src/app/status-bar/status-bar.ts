@@ -33,7 +33,11 @@ export class StatusBar {
   protected readonly agent = inject(AgentService);
 
   protected readonly items = computed(() => {
-    const api: ServiceState = this.agent.apiDown() ? 'down' : this.agent.status() ? 'up' : 'unknown';
+    const api: ServiceState = this.agent.apiDown()
+      ? 'down'
+      : this.agent.status()
+        ? 'up'
+        : 'unknown';
     return [
       { label: 'API', state: api },
       ...SERVICES.map(({ name, label }) => ({ label, state: this.stateOf(name) })),

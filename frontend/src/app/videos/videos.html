@@ -13,7 +13,9 @@
             allowfullscreen
           ></iframe>
           <a [href]="video.url" target="_blank" rel="noopener">{{ video.title }}</a>
-          <p>{{ video.channel }}{{ video.kind === 'general' ? ' · recommandation générale' : '' }}</p>
+          <p>
+            {{ video.channel }}{{ video.kind === 'general' ? ' · recommandation générale' : '' }}
+          </p>
         </article>
       }
     </div>

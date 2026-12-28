@@ -2,7 +2,9 @@
   <h2>Ouverture</h2>
 
   @if (response().opening; as opening) {
-    <p class="name">{{ opening.name }} <span class="eco">{{ opening.eco }}</span></p>
+    <p class="name">
+      {{ opening.name }} <span class="eco">{{ opening.eco }}</span>
+    </p>
   } @else {
     <p class="name">Aucune ouverture identifiée</p>
   }
